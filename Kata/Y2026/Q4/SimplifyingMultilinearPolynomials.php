@@ -33,7 +33,10 @@ namespace Kata\Y2026\Q4\SimplifyingMultilinearPolynomials;
 
 function simplify(string $poly) : string
 {
-	return '';
+	$simplifier = new SimplifyingMultilinearPolynomials();
+	$simplifier->deserialize($poly);
+	$simplifier->reorder();
+	return $simplifier->getSimplifiedString();
 }
 
 /*
@@ -50,6 +53,34 @@ PLAN
 class SimplifyingMultilinearPolynomials
 {
 
+	public function deserialize(string $poly)
+	{
+		$operatorIndexes = $this->getOperatorIndexes($poly);
+		$splitted = [];
+		for ($i = 0; $i < count($operatorIndexes); $i++) {
+			$nextIndex = $operatorIndexes[$i + 1] ?? strlen($poly);
+			$splitted[] = substr($poly, $operatorIndexes[$i], $nextIndex - $operatorIndexes[$i]);
+		}
+		return $splitted;
+	}
+
+	private function getOperatorIndexes(string $poly): array
+	{
+		$indexes = [];
+		for ($i = 0; $i < strlen($poly); $i++) {
+			if ($poly[$i] === '-' || $poly[$i] === '+') {
+				$indexes[] = $i;
+			}
+		}
+
+		if (!in_array(0, $indexes)) {
+			$indexes[] = 0;
+		}
+
+		sort($indexes);
+
+		return $indexes;
+	}
 }
 
 class Term {

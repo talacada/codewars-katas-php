@@ -14,9 +14,9 @@ class SimplifyingMultilinearPolynomialsTest extends TestCase
 	// test function names should start with "test"
 	public function test_reduction_by_equivalence()
 	{
+		$this->assertSame('-c+5ab', simplify('-a+5ab+3a-c-2a'));
 		$this->assertSame('cd+abcd', simplify('dc+dcba'));
 		$this->assertSame('xy', simplify('2xy-yx'));
-		$this->assertSame('-c+5ab', simplify('-a+5ab+3a-c-2a'));
 	}
 
 	public function test_monomial_length_ordering()
