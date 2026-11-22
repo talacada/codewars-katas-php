@@ -53,6 +53,7 @@ PLAN
 class SimplifyingMultilinearPolynomials
 {
 
+	private array $terms = [];
 	public function deserialize(string $poly)
 	{
 		$operatorIndexes = $this->getOperatorIndexes($poly);
@@ -61,6 +62,8 @@ class SimplifyingMultilinearPolynomials
 			$nextIndex = $operatorIndexes[$i + 1] ?? strlen($poly);
 			$splitted[] = substr($poly, $operatorIndexes[$i], $nextIndex - $operatorIndexes[$i]);
 		}
+
+		$this->terms = $this->createTermsFromStrings($splitted);
 		return $splitted;
 	}
 
@@ -81,8 +84,80 @@ class SimplifyingMultilinearPolynomials
 
 		return $indexes;
 	}
+
+	private function createTermsFromStrings(array $splitted): array
+	{
+		$terms = [];
+
+		foreach ($splitted as $term) {
+			$termNew = new Term();
+			if (str_starts_with($term, '-')) {
+				$termNew->setNegative(true);
+			}else {
+				$termNew->setNegative(false);
+			}
+
+			$termNew->setNumber($this->getNumbersFromString($term));
+
+			$termNew->setVariables($this->getVariablesFromString($term));
+
+			$terms[] = $termNew;
+		}
+
+		return $terms;
+	}
+
+	private function getNumbersFromString(string $term): int
+	{
+		$int = '';
+		foreach (str_split($term) as $char) {
+			if (ctype_digit($char)) {
+				$int .= $char;
+			}
+		}
+
+		return (int) $int;
+	}
+
+	private function getVariablesFromString(string $term): array
+	{
+	}
 }
 
 class Term {
+	private bool $negative;
+	private int $number;
+	private array $variables = [];
+
+	public function isNegative(): bool
+	{
+		return $this->negative;
+	}
+
+	public function setNegative(bool $negative): void
+	{
+		$this->negative = $negative;
+	}
+
+	public function getNumber(): int
+	{
+		return $this->number;
+	}
+
+	public function setNumber(int $number): void
+	{
+		$this->number = $number;
+	}
+
+	public function getVariables(): array
+	{
+		return $this->variables;
+	}
+
+	public function setVariables(array $variables): void
+	{
+		$this->variables = $variables;
+	}
+
 
 }
