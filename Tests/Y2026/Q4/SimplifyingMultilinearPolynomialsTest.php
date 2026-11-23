@@ -11,7 +11,13 @@ use function Kata\Y2026\Q4\SimplifyingMultilinearPolynomials\simplify;
 
 class SimplifyingMultilinearPolynomialsTest extends TestCase
 {
-	// test function names should start with "test"
+	public function test_mine()
+	{
+		$this->assertSame('-c+5ab', simplify('-zqa+wsa3+aqz+3qza'));
+		$this->assertSame('cd+abcd', simplify('dc+dcba'));
+		$this->assertSame('xy', simplify('2xy-yx'));
+	}
+
 	public function test_reduction_by_equivalence()
 	{
 		$this->assertSame('-c+5ab', simplify('-a+5ab+3a-c-2a'));

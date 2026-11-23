@@ -34,9 +34,9 @@ namespace Kata\Y2026\Q4\SimplifyingMultilinearPolynomials;
 function simplify(string $poly) : string
 {
 	$simplifier = new SimplifyingMultilinearPolynomials();
-	$simplifier->deserialize($poly);
-	$simplifier->reorder();
-	return $simplifier->getSimplifiedString();
+	$terms = $simplifier->deserialize($poly);
+	$terms = $simplifier->reorder($terms);
+	return $simplifier->getSimplifiedString($terms);
 }
 
 /*
@@ -53,8 +53,7 @@ PLAN
 class SimplifyingMultilinearPolynomials
 {
 
-	private array $terms = [];
-	public function deserialize(string $poly)
+	public function deserialize(string $poly):array
 	{
 		$operatorIndexes = $this->getOperatorIndexes($poly);
 		$splitted = [];
@@ -63,8 +62,8 @@ class SimplifyingMultilinearPolynomials
 			$splitted[] = substr($poly, $operatorIndexes[$i], $nextIndex - $operatorIndexes[$i]);
 		}
 
-		$this->terms = $this->createTermsFromStrings($splitted);
-		return $splitted;
+		$term = $this->createTermsFromStrings($splitted);
+		return $term;
 	}
 
 	private function getOperatorIndexes(string $poly): array
@@ -121,6 +120,17 @@ class SimplifyingMultilinearPolynomials
 
 	private function getVariablesFromString(string $term): array
 	{
+		$term = preg_replace('/[^a-z]/', '', $term);
+
+		$term = str_split($term);
+		sort($term, SORT_STRING);
+
+		return $term;
+	}
+
+	public function reorder($terms):array
+	{
+
 	}
 }
 
