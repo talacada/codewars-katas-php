@@ -115,7 +115,9 @@ class SimplifyingMultilinearPolynomials
 			}
 		}
 
-		return (int) $int;
+		$int = $int != "" ? (int) $int : 1;
+
+		return $int;
 	}
 
 	private function getVariablesFromString(string $term): array
@@ -130,7 +132,38 @@ class SimplifyingMultilinearPolynomials
 
 	public function reorder($terms):array
 	{
+		$newTerms = [];
+		foreach ($terms as $index => $term) {
+			$sameVariables = $this->getTermWithSameVariable($terms, $term);
+			foreach ($sameVariables as $applyingTerm) {
+				if ($applyingTerm->getVariables() === $term->getVariables()) {
+					$newTerm = new Term;
+					$newTerm->setVariables($term->getVariables());
+					$number = intval(($term->isNegative() ? "-" : "+") . $term->getNumber()) + intval(($applyingTerm->isNegative() ? "-" : "+") . $applyingTerm->getNumber());
+					$negative = $number < 0;
+					$newTerm->setNumber($number);
+					$newTerm->setNegative($negative);
 
+					$term = $newTerm;
+					//TODO porad se upravuje i ten puvodni cyklus...
+					$terms[$indexMain] =
+				}
+			}
+			$newTerms[] = $term;
+		}
+
+		return $newTerms;
+	}
+
+	private function getTermWithSameVariable(array $terms, Term $term):array
+	{
+		$same = [];
+		foreach ($terms as $singleTerm) {
+			if ($singleTerm->getVariables() === $term->getVariables() && $singleTerm != $term) {
+				$same[] = $singleTerm;
+			}
+		}
+		return $same;
 	}
 }
 
