@@ -133,37 +133,50 @@ class SimplifyingMultilinearPolynomials
 	public function reorder($terms):array
 	{
 		$newTerms = [];
-		foreach ($terms as $index => $term) {
-			$sameVariables = $this->getTermWithSameVariable($terms, $term);
-			foreach ($sameVariables as $applyingTerm) {
-				if ($applyingTerm->getVariables() === $term->getVariables()) {
-					$newTerm = new Term;
-					$newTerm->setVariables($term->getVariables());
-					$number = intval(($term->isNegative() ? "-" : "+") . $term->getNumber()) + intval(($applyingTerm->isNegative() ? "-" : "+") . $applyingTerm->getNumber());
-					$negative = $number < 0;
-					$newTerm->setNumber($number);
-					$newTerm->setNegative($negative);
+		//foreach ($terms as $index => $term) {
+		for ($index = 0; $index < count($terms); $index++) {
+			if ($terms[$index] instanceof Term) {
+				$sameVariables = $this->getTermWithSameVariable($terms, $terms[$index]);
+				foreach ($sameVariables as $applyingTerm) {
+					if ($applyingTerm->getVariables() === $terms[$index]->getVariables()) {
+						$newTerm = new Term;
+						$newTerm->setVariables($terms[$index]->getVariables());
+						$number = intval(($terms[$index]->isNegative() ? "-" : "+") . $terms[$index]->getNumber()) + intval(($applyingTerm->isNegative() ? "-" : "+") . $applyingTerm->getNumber());
+						$negative = $number < 0;
+						$newTerm->setNumber($number);
+						$newTerm->setNegative($negative);
 
-					$term = $newTerm;
-					//TODO porad se upravuje i ten puvodni cyklus...
-					$terms[$indexMain] =
+						$terms[$index] = $newTerm;
+						$terms = $this->removeTerm($terms, $applyingTerm);
+					}
 				}
 			}
-			$newTerms[] = $term;
 		}
 
-		return $newTerms;
+		return array_values(array_filter($terms));
 	}
 
 	private function getTermWithSameVariable(array $terms, Term $term):array
 	{
 		$same = [];
 		foreach ($terms as $singleTerm) {
-			if ($singleTerm->getVariables() === $term->getVariables() && $singleTerm != $term) {
+			if ($singleTerm !== null && $singleTerm->getVariables() === $term->getVariables() && $singleTerm != $term) {
 				$same[] = $singleTerm;
 			}
 		}
 		return $same;
+	}
+
+	private function removeTerm(array $terms, Term $sameVariableTerm): array
+	{
+		foreach ($terms as $index => $singleTerm) {
+			if ($singleTerm === $sameVariableTerm) {
+				$terms[$index] = null;
+				return $terms;
+			}
+		}
+
+		return $terms;
 	}
 }
 
