@@ -35,6 +35,7 @@ function simplify(string $poly) : string
 {
 	$simplifier = new SimplifyingMultilinearPolynomials();
 	$terms = $simplifier->deserialize($poly);
+	$terms = $simplifier->coupleSameVariablesTogeder($terms);
 	$terms = $simplifier->reorder($terms);
 	return $simplifier->getSimplifiedString($terms);
 }
@@ -130,7 +131,7 @@ class SimplifyingMultilinearPolynomials
 		return $term;
 	}
 
-	public function reorder($terms):array
+	public function coupleSameVariablesTogeder($terms):array
 	{
 		$newTerms = [];
 		//foreach ($terms as $index => $term) {
@@ -175,6 +176,22 @@ class SimplifyingMultilinearPolynomials
 				return $terms;
 			}
 		}
+
+		return $terms;
+	}
+
+	public function getSimplifiedString(array $terms): string
+	{
+		$return = '';
+
+
+
+		return $return;
+	}
+
+	public function reorder(array $terms): array
+	{
+
 
 		return $terms;
 	}
