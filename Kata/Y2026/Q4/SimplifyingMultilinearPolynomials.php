@@ -35,7 +35,7 @@ function simplify(string $poly) : string
 {
 	$simplifier = new SimplifyingMultilinearPolynomials();
 	$terms = $simplifier->deserialize($poly);
-	$terms = $simplifier->coupleSameVariablesTogeder($terms);
+	$terms = $simplifier->coupleSameVariablesTogether($terms);
 	$terms = $simplifier->reorder($terms);
 	return $simplifier->getSimplifiedString($terms);
 }
@@ -131,10 +131,8 @@ class SimplifyingMultilinearPolynomials
 		return $term;
 	}
 
-	public function coupleSameVariablesTogeder($terms):array
+	public function coupleSameVariablesTogether($terms):array
 	{
-		$newTerms = [];
-		//foreach ($terms as $index => $term) {
 		for ($index = 0; $index < count($terms); $index++) {
 			if ($terms[$index] instanceof Term) {
 				$sameVariables = $this->getTermWithSameVariable($terms, $terms[$index]);
@@ -191,9 +189,24 @@ class SimplifyingMultilinearPolynomials
 
 	public function reorder(array $terms): array
 	{
+		$orderedNested = [];
+
+		foreach ($terms as $term) {
+			$variableCount = $term->getVariableCount();
+			$orderedNested[$variableCount][] = $term;
+		}
 
 
-		return $terms;
+
+		foreach ($orderedNested as $variableCount => $terms) {
+			usort($terms, function ($a, $b) {
+				return $a->getVariables() <=> $b->getVariables();
+			});
+
+			$orderedNested[$variableCount] = $terms;
+		}
+
+		return array_merge(...$orderedNested);
 	}
 }
 
@@ -230,6 +243,11 @@ class Term {
 	public function setVariables(array $variables): void
 	{
 		$this->variables = $variables;
+	}
+
+	public function getVariableCount(): int
+	{
+		return count($this->variables);
 	}
 
 

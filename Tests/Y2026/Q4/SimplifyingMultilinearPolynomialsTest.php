@@ -13,7 +13,7 @@ class SimplifyingMultilinearPolynomialsTest extends TestCase
 {
 	public function test_mine()
 	{
-		$this->assertSame('-c+5ab', simplify('5zqa+wsa3+aqz+3qza+was10+wsa3-asw6'));
+		$this->assertSame('-c+5ab', simplify('zzz + 5zqa+wsa3+aqz+3qza+was10+wsa3-asw6 + ad - awsa + asa + adf - ddddddddd - aaa'));
 		$this->assertSame('cd+abcd', simplify('dc+dcba'));
 		$this->assertSame('xy', simplify('2xy-yx'));
 	}
