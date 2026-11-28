@@ -40,17 +40,6 @@ function simplify(string $poly) : string
 	return $simplifier->getSimplifiedString($terms);
 }
 
-/*
-PLAN
-- Rozdelit do objektů Term - Ten bude mit cislo a člen
-- Term se stejným člene spojit a zvýšit číslo
-- Podle pravidel postavit finální output
-	- Podle počtu proměnných v členu
-		- Když stejně tak abecedně
-	- Když první začíná + nedávat, ale když - přidat na začátek
-
-*/
-
 class SimplifyingMultilinearPolynomials
 {
 
@@ -145,7 +134,11 @@ class SimplifyingMultilinearPolynomials
 						$newTerm->setNumber($number);
 						$newTerm->setNegative($negative);
 
-						$terms[$index] = $newTerm;
+						if ($newTerm->getNumber() !== 0) {
+							$terms[$index] = $newTerm;
+						}else {
+							unset($terms[$index]);
+						}
 						$terms = $this->removeTerm($terms, $applyingTerm);
 					}
 				}
@@ -178,15 +171,6 @@ class SimplifyingMultilinearPolynomials
 		return $terms;
 	}
 
-	public function getSimplifiedString(array $terms): string
-	{
-		$return = '';
-
-
-
-		return $return;
-	}
-
 	public function reorder(array $terms): array
 	{
 		$orderedNested = [];
@@ -206,7 +190,24 @@ class SimplifyingMultilinearPolynomials
 			$orderedNested[$variableCount] = $terms;
 		}
 
+		ksort($orderedNested);
+
 		return array_merge(...$orderedNested);
+	}
+
+	public function getSimplifiedString(array $terms): string
+	{
+		$return = '';
+
+		foreach ($terms as $term) {
+			$return .= $term->getString();
+		}
+
+		if ($return[0] === '+') {
+			$return = substr($return, 1);
+		}
+
+		return $return;
 	}
 }
 
@@ -214,6 +215,17 @@ class Term {
 	private bool $negative;
 	private int $number;
 	private array $variables = [];
+
+	public function getString(): string
+	{
+		$string = $this->isNegative() ? "-" : "+";
+		$string .= $this->number > 1 ? $this->number : "";
+		foreach ($this->variables as $variable) {
+			$string .= $variable;
+		}
+
+		return $string;
+	}
 
 	public function isNegative(): bool
 	{
