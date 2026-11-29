@@ -124,14 +124,21 @@ class SimplifyingMultilinearPolynomials
 	{
 		for ($index = 0; $index < count($terms); $index++) {
 			if ($terms[$index] instanceof Term) {
-				$sameVariables = $this->getTermWithSameVariable($terms, $terms[$index]);
-				foreach ($sameVariables as $applyingTerm) {
-					if ($applyingTerm->getVariables() === $terms[$index]->getVariables()) {
+				$sameVariables = $this->getTermWithSameVariable($terms, $terms[$index], $index);
+				foreach ($sameVariables as $applyingTermIndex) {
+					if (!isset($terms[$index])) {
+						$terms[$index] = new Term();
+						$terms[$index]->setVariables($terms[$applyingTermIndex]->getVariables());
+						$terms[$index]->setNegative(false);
+						$terms[$index]->setNumber(0);
+					}
+
+					if ($terms[$applyingTermIndex]->getVariables() === $terms[$index]->getVariables()) {
 						$newTerm = new Term;
 						$newTerm->setVariables($terms[$index]->getVariables());
-						$number = intval(($terms[$index]->isNegative() ? "-" : "+") . $terms[$index]->getNumber()) + intval(($applyingTerm->isNegative() ? "-" : "+") . $applyingTerm->getNumber());
+						$number = intval(($terms[$index]->isNegative() ? "-" : "+") . $terms[$index]->getNumber()) + intval(($terms[$applyingTermIndex]->isNegative() ? "-" : "+") . $terms[$applyingTermIndex]->getNumber());
 						$negative = $number < 0;
-						$newTerm->setNumber($number);
+						$newTerm->setNumber(abs($number));
 						$newTerm->setNegative($negative);
 
 						if ($newTerm->getNumber() !== 0) {
@@ -139,7 +146,7 @@ class SimplifyingMultilinearPolynomials
 						}else {
 							unset($terms[$index]);
 						}
-						$terms = $this->removeTerm($terms, $applyingTerm);
+						unset($terms[$applyingTermIndex]);
 					}
 				}
 			}
@@ -148,12 +155,12 @@ class SimplifyingMultilinearPolynomials
 		return array_values(array_filter($terms));
 	}
 
-	private function getTermWithSameVariable(array $terms, Term $term):array
+	private function getTermWithSameVariable(array $terms, Term $term, int $searchingIndex):array
 	{
 		$same = [];
-		foreach ($terms as $singleTerm) {
-			if ($singleTerm !== null && $singleTerm->getVariables() === $term->getVariables() && $singleTerm != $term) {
-				$same[] = $singleTerm;
+		foreach ($terms as $singleIndex => $singleTerm) {
+			if ($singleTerm !== null && $singleTerm->getVariables() === $term->getVariables() && $singleIndex != $searchingIndex) {
+				$same[] = $singleIndex;
 			}
 		}
 		return $same;
