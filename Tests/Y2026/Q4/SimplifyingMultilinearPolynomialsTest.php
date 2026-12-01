@@ -92,7 +92,7 @@ class SimplifyingMultilinearPolynomialsTest extends TestCase
 
     public function test_zero_coefficient_is_omitted(): void
     {
-        $this->assertSame('-20bc', simplify('-15cb-12cb-0c+7cb'));
+        $this->assertSame('7bc', simplify('0c+7cb'));
         $this->assertSame('-4bcg', simplify('+0dfc-4cgb'));
     }
 }

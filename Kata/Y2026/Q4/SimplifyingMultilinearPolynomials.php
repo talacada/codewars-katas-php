@@ -151,6 +151,9 @@ class SimplifyingMultilinearPolynomials
                         unset($terms[$applyingTermIndex]);
                     }
                 }
+                if (isset($terms[$index]) && $terms[$index]->getNumber() === 0) {
+                    unset($terms[$index]);
+                }
             }
         }
 
