@@ -52,11 +52,79 @@ namespace Kata\Y2026\Q4;
 
 function interpret(string $str): string
 {
-	$output = "";
-	// TODO: Interpret the code!
+	$state = new State($str);
 	return $output;
 }
-class BefungeInterpreter
+class State
 {
+	private Position $position;
+	private Matrix $matrix;
+	private array $stack = [];
+	public function __construct(string $str)
+	{
+		$this->position = new Position();
+		$this->matrix = new Matrix($str);
+	}
 
+}
+
+class Matrix {
+	private array $matrix;
+
+	private function deserialize(string $str) {
+
+	}
+}
+
+class Position
+{
+	private int $row = 0;
+	private int $column = 0;
+	private Direction $direction;
+
+	public function getRow(): int
+	{
+		return $this->row;
+	}
+
+	public function setRow(int $row): void
+	{
+		$this->row = $row;
+	}
+
+	public function getColumn(): int
+	{
+		return $this->column;
+	}
+
+	public function setColumn(int $column): void
+	{
+		$this->column = $column;
+	}
+
+}
+
+class Direction {
+	private int $vertical = 0;
+	private int $horizontal = 1;
+
+	public function getVertical(): int
+	{
+		return $this->vertical;
+	}
+
+	public function setVertical(int $vertical): void
+	{
+		$this->vertical = $vertical;
+	}
+
+	public function getHorizontal(): int
+	{
+		return $this->horizontal;
+	}
+
+	public function setHorizontal(int $horizontal): void
+	{
+		$this->horizontal = $horizontal;
+	}
 }
