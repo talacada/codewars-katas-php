@@ -53,26 +53,97 @@ namespace Kata\Y2026\Q4;
 function interpret(string $str): string
 {
 	$state = new State($str);
-	return $output;
+	$state->execute();
+	return $state->getPrinted();
 }
 class State
 {
 	private Position $position;
 	private Matrix $matrix;
 	private array $stack = [];
+	private string $printed = "";
 	public function __construct(string $str)
 	{
 		$this->position = new Position();
 		$this->matrix = new Matrix($str);
 	}
 
+	public function execute()
+	{
+		$readEnd = false;
+		$instructionSet = new InstructionSet();
+
+		while (!$readEnd) {
+			$instruction = $this->matrix->getInstructionFromPosition($this->position);
+			if ($instruction === "@") {
+				$readEnd = true;
+				continue;
+			}
+			$this->doInstruction($instruction);
+			$this->move();
+		}
+	}
+
+	public function getPosition(): Position
+	{
+		return $this->position;
+	}
+
+	public function setPosition(Position $position): void
+	{
+		$this->position = $position;
+	}
+
+	public function getMatrix(): Matrix
+	{
+		return $this->matrix;
+	}
+
+	public function setMatrix(Matrix $matrix): void
+	{
+		$this->matrix = $matrix;
+	}
+
+	public function getStack(): array
+	{
+		return $this->stack;
+	}
+
+	public function setStack(array $stack): void
+	{
+		$this->stack = $stack;
+	}
+
+	public function getPrinted(): string
+	{
+		return $this->printed;
+	}
+
+	public function setPrinted(string $printed): void
+	{
+		$this->printed = $printed;
+	}
+
+
 }
 
 class Matrix {
 	private array $matrix;
 
-	private function deserialize(string $str) {
+	public function __construct(string $matrix)
+	{
+		$this->deserialize($matrix);
+	}
 
+	private function deserialize(string $str) {
+		$rows = explode("\n", $str);
+		foreach ($rows as $index => $row) {
+			foreach (str_split($row) as $value) {
+				$this->matrix[$index][] = $value;
+			}
+		}
+
+		$s = 1;
 	}
 }
 
@@ -126,5 +197,62 @@ class Direction {
 	public function setHorizontal(int $horizontal): void
 	{
 		$this->horizontal = $horizontal;
+	}
+}
+
+class NumberInstruction implements Instruction {
+
+	public function execute()
+	{
+	}
+}
+
+class MoveInstruction implements Instruction {
+	public function execute() {
+
+	}
+}
+
+interface Instruction {
+	public function execute();
+}
+
+class InstructionSet {
+	/*
++ Addition: Pop a and b, then push a+b.
+- Subtraction: Pop a and b, then push b-a.
+* Multiplication: Pop a and b, then push a*b.
+/ Integer division: Pop a and b, then push b/a, rounded down. If a is zero, push zero.
+% Modulo: Pop a and b, then push the b%a. If a is zero, push zero.
+! Logical NOT: Pop a value. If the value is zero, push 1; otherwise, push zero.
+` (backtick) Greater than: Pop a and b, then push 1 if b>a, otherwise push zero.
+? Start moving in a random cardinal direction.
+_ Pop a value; move right if value = 0, left otherwise.
+| Pop a value; move down if value = 0, up otherwise.
+" Start string mode: push each character's ASCII value all the way up to the next ".
+: Duplicate value on top of the stack. If there is nothing on top of the stack, push a 0.
+\ Swap two values on top of the stack. If there is only one value, pretend there is an extra 0 on bottom of the stack.
+$ Pop value from the stack and discard it.
+. Pop value and output as an integer.
+, Pop value and output the ASCII character represented by the integer code that is stored in the value.
+# Trampoline: Skip next cell.
+p A "put" call (a way to store a value for later use). Pop y, x and v, then change the character at the position (x,y) in the program to the character with ASCII value v.
+g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII value of the character at that position in the program.
+@ End program.
+	 * */
+
+	private array $instructionMap = [];
+
+	public function __construct() {
+		for ($i = 0; $i < 10; $i++) {
+			$this->instructionMap[(string)$i] = new NumberInstruction($i);
+		}
+		foreach (["<", ">", "v", "^"] as $char) {
+			$this->instructionMap[$char] = new MoveInstruction($char);
+		}
+	}
+
+	public function get(string $instructionCode):Instruction {
+
 	}
 }
