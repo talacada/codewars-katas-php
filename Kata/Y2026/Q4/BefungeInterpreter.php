@@ -62,19 +62,22 @@ class State
 	private Matrix $matrix;
 	private array $stack = [];
 	private string $printed = "";
+	private InstructionSet $instructionSet;
+
 	public function __construct(string $str)
 	{
 		$this->position = new Position();
 		$this->matrix = new Matrix($str);
+		$this->instructionSet = new InstructionSet();
 	}
 
 	public function execute()
 	{
 		$readEnd = false;
-		$instructionSet = new InstructionSet();
 
 		while (!$readEnd) {
-			$instruction = $this->matrix->getInstructionFromPosition($this->position);
+			$stringInstruction = $this->matrix->get($this->position);
+			$instruction = $this->instructionSet->get($stringInstruction);
 			if ($instruction === "@") {
 				$readEnd = true;
 				continue;
@@ -145,6 +148,11 @@ class Matrix {
 
 		$s = 1;
 	}
+
+	public function get(Position $position): string
+	{
+		return $this->matrix[$position->getRow()][$position->getColumn()] ?? "";
+	}
 }
 
 class Position
@@ -202,19 +210,20 @@ class Direction {
 
 class NumberInstruction implements Instruction {
 
-	public function execute()
+	public function execute(State $state): void
 	{
 	}
 }
 
 class MoveInstruction implements Instruction {
-	public function execute() {
+	public function execute(State $state): void
+	{
 
 	}
 }
 
 interface Instruction {
-	public function execute();
+	public function execute(State $state): void;
 }
 
 class InstructionSet {
@@ -253,6 +262,6 @@ g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII
 	}
 
 	public function get(string $instructionCode):Instruction {
-
+		return $this->instructionMap[$instructionCode];
 	}
 }
