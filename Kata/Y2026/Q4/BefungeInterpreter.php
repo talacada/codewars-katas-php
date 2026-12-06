@@ -50,6 +50,8 @@ https://www.codewars.com/kata/526c7b931666d07889000a3c
 
 namespace Kata\Y2026\Q4;
 
+use function PHPUnit\Framework\matches;
+
 function interpret(string $str): string
 {
 	$state = new State($str);
@@ -63,12 +65,14 @@ class State
 	private array $stack = [];
 	private string $printed = "";
 	private InstructionSet $instructionSet;
+	private Direction $direction;
 
 	public function __construct(string $str)
 	{
 		$this->position = new Position();
 		$this->matrix = new Matrix($str);
 		$this->instructionSet = new InstructionSet();
+		$this->direction = new Direction(">");
 	}
 
 	public function execute()
@@ -82,7 +86,7 @@ class State
 				$readEnd = true;
 				continue;
 			}
-			$this->doInstruction($instruction);
+			$instruction->execute($this);
 			$this->move();
 		}
 	}
@@ -127,6 +131,36 @@ class State
 		$this->printed = $printed;
 	}
 
+	public function getInstructionSet(): InstructionSet
+	{
+		return $this->instructionSet;
+	}
+
+	public function setInstructionSet(InstructionSet $instructionSet): void
+	{
+		$this->instructionSet = $instructionSet;
+	}
+
+	public function getDirection(): Direction
+	{
+		return $this->direction;
+	}
+
+	public function setDirection(Direction $direction): void
+	{
+		$this->direction = $direction;
+	}
+
+	private function move(): void
+	{
+		$this->position->setColumn($this->position->getColumn() + $this->direction->getHorizontal());
+		$this->position->setRow($this->position->getRow() + $this->direction->getVertical());
+	}
+
+	public function addToStack(int $value)
+	{
+		$this->stack[] = $value;
+	}
 
 }
 
@@ -159,7 +193,6 @@ class Position
 {
 	private int $row = 0;
 	private int $column = 0;
-	private Direction $direction;
 
 	public function getRow(): int
 	{
@@ -187,6 +220,27 @@ class Direction {
 	private int $vertical = 0;
 	private int $horizontal = 1;
 
+	public function __construct(string $direction) {
+		switch ($direction) {
+			case "<":
+				$this->vertical = 0;
+				$this->horizontal = -1;
+				break;
+			case ">":
+				$this->vertical = 0;
+				$this->horizontal = 1;
+				break;
+			case "v":
+				$this->vertical = 1;
+				$this->horizontal = 0;
+				break;
+			case "^":
+				$this->vertical = -1;
+				$this->horizontal = 0;
+				break;
+		}
+	}
+
 	public function getVertical(): int
 	{
 		return $this->vertical;
@@ -209,16 +263,27 @@ class Direction {
 }
 
 class NumberInstruction implements Instruction {
+	public int $value;
+	public function __construct(string $value)
+	{
+		$this->value = intval($value);
+	}
 
 	public function execute(State $state): void
 	{
+		$state->addToStack($this->value);
 	}
 }
 
 class MoveInstruction implements Instruction {
+
+	public Direction $direction;
+	public function __construct(string $stingInstruction) {
+		$this->direction = new Direction($stingInstruction);
+	}
 	public function execute(State $state): void
 	{
-
+		$state->setDirection($this->direction);
 	}
 }
 
