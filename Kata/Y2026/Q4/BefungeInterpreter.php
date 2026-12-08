@@ -87,7 +87,7 @@ class State
 				continue;
 			}
 			$instruction->execute($this);
-			$this->move();
+			$this->move($this->direction);
 		}
 
 		$s = '';
@@ -153,10 +153,10 @@ class State
 		$this->direction = $direction;
 	}
 
-	private function move(): void
+	public function move(Direction $direction): void
 	{
-		$this->position->setColumn($this->position->getColumn() + $this->direction->getHorizontal());
-		$this->position->setRow($this->position->getRow() + $this->direction->getVertical());
+		$this->position->setColumn($this->position->getColumn() + $direction->getHorizontal());
+		$this->position->setRow($this->position->getRow() + $direction->getVertical());
 	}
 
 	public function addToStack(int $value)
@@ -316,6 +316,36 @@ class SkipInstruction implements Instruction {
 	public function execute(State $state): void {}
 }
 
+class PrintASCIIInstruction implements Instruction {
+
+	public function execute(State $state): void
+	{
+		$state->addToPrinted(chr($state->getStackLast()));
+		$state->popFromStack();
+	}
+}
+
+class DiscardInstruction implements Instruction {
+
+	public function execute(State $state): void
+	{
+		$state->popFromStack();
+	}
+}
+
+class DiscardAndMoveVerticalInstruction implements Instruction {
+
+	public function execute(State $state): void
+	{
+		if ($state->getStackLast() === "0") {
+			$state->move(new Direction("v"));
+		}else {
+			$state->move(new Direction("^"));
+		}
+		$state->popFromStack();
+	}
+}
+
 interface Instruction {
 	public function execute(State $state): void;
 }
@@ -350,10 +380,10 @@ g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII
 		}
 		$this->instructionMap['.'] = new PrintInstruction();
 		$this->instructionMap[' '] = new SkipInstruction();
-		//$this->instructionMap[','] = new PrintASCIIInstruction();
-		//$this->instructionMap['$'] = new DiscardInstruction();
-		//$this->instructionMap['|'] = new DiscardAndMoveInstruction("|");
-		//$this->instructionMap['_'] = new DiscardAndMoveInstruction("_");
+		$this->instructionMap[','] = new PrintASCIIInstruction();
+		$this->instructionMap['$'] = new DiscardInstruction();
+		$this->instructionMap['|'] = new DiscardAndMoveVerticalInstruction();
+		//$this->instructionMap['_'] = new DiscardAndMoveHorizontalInstruction("_");
 	}
 
 	public function get(string $instructionCode):Instruction {
