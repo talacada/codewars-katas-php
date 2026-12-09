@@ -82,10 +82,6 @@ class State
 		while (!$readEnd) {
 			$stringInstruction = $this->matrix->get($this->position);
 			$instruction = $this->instructionSet->get($stringInstruction);
-			if ($instruction === "@") {
-				$readEnd = true;
-				continue;
-			}
 			$instruction->execute($this);
 			$this->move($this->direction);
 		}
@@ -170,12 +166,27 @@ class State
 
 	public function getStackLast(): string
 	{
-		return end($this->stack);
+		return $this->stack[count($this->stack) - 1] ?? "0";
 	}
 
-	public function addToPrinted(string $adding)
+	public function getStackWithOffsetFromEnd(int $offset): string {
+		return $this->stack[count($this->stack) - 1 - $offset] ?? "0";
+	}
+
+	public function getStackLastTwo(): array {
+		return [$this->getStackLast(), $this->getStackWithOffsetFromEnd(1)];
+	}
+
+	public function addToPrinted(string $adding): void
 	{
 		$this->printed .= $adding;
+	}
+
+	public function popMultipleFromStack(int $wantToPop): void
+	{
+		for ($i = 0; $i < $wantToPop; $i++) {
+			$this->popFromStack();
+		}
 	}
 
 }
@@ -345,6 +356,56 @@ class DiscardAndMoveVerticalInstruction implements Instruction {
 		$state->popFromStack();
 	}
 }
+class DiscardAndMoveHorizontalInstruction implements Instruction {
+
+	public function execute(State $state): void
+	{
+		if ($state->getStackLast() === "0") {
+			$state->move(new Direction(">"));
+		}else {
+			$state->move(new Direction("<"));
+		}
+		$state->popFromStack();
+	}
+}
+
+class MathInstruction implements Instruction {
+	private OperatorEnum $operator;
+
+	public function __construct(OperatorEnum $operator) {
+		$this->operator = $operator;
+	}
+	public function execute(State $state): void
+	{
+		[$a, $b] = $state->getStackLastTwo();
+		$state->popMultipleFromStack(2);
+		switch ($this->operator) {
+			case OperatorEnum::Plus:
+				$state->addToStack($a + $b);
+				break;
+			case OperatorEnum::Minus:
+				$state->addToStack($b - $a);
+				break;
+			case OperatorEnum::Times:
+				$state->addToStack($a * $b);
+				break;
+			case OperatorEnum::Division:
+				if ($a === "0") {
+					$state->addToStack("0");
+				}else {
+					$state->addToStack(intdiv($b, $a));
+				}
+				break;
+			case OperatorEnum::Modulo:
+				if ($a === "0") {
+					$state->addToStack("0");
+				}else {
+					$state->addToStack($b % $a);
+				}
+				break;
+		}
+	}
+}
 
 interface Instruction {
 	public function execute(State $state): void;
@@ -352,11 +413,6 @@ interface Instruction {
 
 class InstructionSet {
 	/*
-+ Addition: Pop a and b, then push a+b.
-- Subtraction: Pop a and b, then push b-a.
-* Multiplication: Pop a and b, then push a*b.
-/ Integer division: Pop a and b, then push b/a, rounded down. If a is zero, push zero.
-% Modulo: Pop a and b, then push the b%a. If a is zero, push zero.
 ! Logical NOT: Pop a value. If the value is zero, push 1; otherwise, push zero.
 ` (backtick) Greater than: Pop a and b, then push 1 if b>a, otherwise push zero.
 ? Start moving in a random cardinal direction.
@@ -383,10 +439,23 @@ g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII
 		$this->instructionMap[','] = new PrintASCIIInstruction();
 		$this->instructionMap['$'] = new DiscardInstruction();
 		$this->instructionMap['|'] = new DiscardAndMoveVerticalInstruction();
-		//$this->instructionMap['_'] = new DiscardAndMoveHorizontalInstruction("_");
+		$this->instructionMap['_'] = new DiscardAndMoveHorizontalInstruction("_");
+		foreach (["+", "-", "*", "/", "%"] as $char) {
+			$this->instructionMap[$char] = new MathInstruction(OperatorEnum::from($char));
+		}
+
 	}
 
 	public function get(string $instructionCode):Instruction {
 		return $this->instructionMap[$instructionCode];
 	}
+}
+
+enum OperatorEnum: string {
+	case Plus = "+";
+	case Minus = "-";
+	case Times = "*";
+	case Division = "/";
+	case Modulo = "%";
+
 }
