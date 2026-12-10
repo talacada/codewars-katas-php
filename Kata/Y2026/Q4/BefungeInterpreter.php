@@ -84,6 +84,10 @@ class State
 			$instruction = $this->instructionSet->get($stringInstruction);
 			$instruction->execute($this);
 			$this->move($this->direction);
+
+			if ($instruction instanceof EndInstruction) {
+				$readEnd = true;
+			}
 		}
 
 		$s = '';
@@ -167,6 +171,11 @@ class State
 	public function getStackLast(): string
 	{
 		return $this->stack[count($this->stack) - 1] ?? "0";
+	}
+
+	public function getStackLastReal(): string|false
+	{
+		return end($this->stack);
 	}
 
 	public function getStackWithOffsetFromEnd(int $offset): string {
@@ -344,26 +353,26 @@ class DiscardInstruction implements Instruction {
 	}
 }
 
-class DiscardAndMoveVerticalInstruction implements Instruction {
+class DiscardAndChangeDirectionVerticalInstruction implements Instruction {
 
 	public function execute(State $state): void
 	{
 		if ($state->getStackLast() === "0") {
-			$state->move(new Direction("v"));
+			$state->setDirection(new Direction("v"));
 		}else {
-			$state->move(new Direction("^"));
+			$state->setDirection(new Direction("^"));
 		}
 		$state->popFromStack();
 	}
 }
-class DiscardAndMoveHorizontalInstruction implements Instruction {
+class DiscardAndChangeDirectionHorizontalInstruction implements Instruction {
 
 	public function execute(State $state): void
 	{
 		if ($state->getStackLast() === "0") {
-			$state->move(new Direction(">"));
+			$state->setDirection(new Direction(">"));
 		}else {
-			$state->move(new Direction("<"));
+			$state->setDirection(new Direction("<"));
 		}
 		$state->popFromStack();
 	}
@@ -393,7 +402,7 @@ class MathInstruction implements Instruction {
 				if ($a === "0") {
 					$state->addToStack("0");
 				}else {
-					$state->addToStack(intdiv($b, $a));
+					$state->addToStack(floor($b / $a));
 				}
 				break;
 			case OperatorEnum::Modulo:
@@ -407,6 +416,27 @@ class MathInstruction implements Instruction {
 	}
 }
 
+class EndInstruction implements Instruction {
+	public function execute(State $state): void {}
+}
+
+class DuplicateInstruction implements Instruction {
+	public function execute(State $state): void {
+		$last = $state->getStackLastReal();
+		if ($last === false) {
+			$state->addToStack("0");
+		}else {
+			$state->addToStack($last);
+		}
+	}
+}
+
+class ChangeToRandomDirection implements Instruction {
+	public function execute(State $state): void {
+		$state->setDirection(new Direction(array_rand(["<", ">", "v", "^"])));
+	}
+}
+
 interface Instruction {
 	public function execute(State $state): void;
 }
@@ -415,14 +445,11 @@ class InstructionSet {
 	/*
 ! Logical NOT: Pop a value. If the value is zero, push 1; otherwise, push zero.
 ` (backtick) Greater than: Pop a and b, then push 1 if b>a, otherwise push zero.
-? Start moving in a random cardinal direction.
 " Start string mode: push each character's ASCII value all the way up to the next ".
-: Duplicate value on top of the stack. If there is nothing on top of the stack, push a 0.
 \ Swap two values on top of the stack. If there is only one value, pretend there is an extra 0 on bottom of the stack.
 # Trampoline: Skip next cell.
 p A "put" call (a way to store a value for later use). Pop y, x and v, then change the character at the position (x,y) in the program to the character with ASCII value v.
 g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII value of the character at that position in the program.
-@ End program.
 	 * */
 
 	private array $instructionMap = [];
@@ -438,16 +465,19 @@ g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII
 		$this->instructionMap[' '] = new SkipInstruction();
 		$this->instructionMap[','] = new PrintASCIIInstruction();
 		$this->instructionMap['$'] = new DiscardInstruction();
-		$this->instructionMap['|'] = new DiscardAndMoveVerticalInstruction();
-		$this->instructionMap['_'] = new DiscardAndMoveHorizontalInstruction("_");
+		$this->instructionMap['|'] = new DiscardAndChangeDirectionVerticalInstruction();
+		$this->instructionMap['_'] = new DiscardAndChangeDirectionHorizontalInstruction();
 		foreach (["+", "-", "*", "/", "%"] as $char) {
 			$this->instructionMap[$char] = new MathInstruction(OperatorEnum::from($char));
 		}
+		$this->instructionMap['@'] = new EndInstruction();
+		$this->instructionMap[':'] = new DuplicateInstruction();
+		$this->instructionMap['?'] = new ChangeToRandomDirection();
 
 	}
 
 	public function get(string $instructionCode):Instruction {
-		return $this->instructionMap[$instructionCode];
+		return $this->instructionMap[$instructionCode] ?? $this->instructionMap[' '];
 	}
 }
 
