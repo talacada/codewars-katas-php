@@ -437,6 +437,38 @@ class ChangeToRandomDirection implements Instruction {
 	}
 }
 
+class SwapInstruction implements Instruction {
+	public function execute(State $state): void
+	{
+		[$a, $b] = $state->getStackLastTwo();
+		$state->popMultipleFromStack(2);
+		$state->addToStack($b);
+		$state->addToStack($a);
+	}
+}
+
+class TrampolineInstruction implements Instruction {
+	public function execute(State $state): void
+	{
+		$state->move($state->getDirection());
+	}
+}
+
+class GreaterThanInstruction implements Instruction {
+
+	public function execute(State $state): void
+	{
+		[$a, $b] = $state->getStackLastTwo();
+		$state->popMultipleFromStack(2);
+
+		if ($b > $a) {
+			$state->addToStack("1");
+		}else {
+			$state->addToStack("0");
+		}
+	}
+}
+
 interface Instruction {
 	public function execute(State $state): void;
 }
@@ -444,10 +476,7 @@ interface Instruction {
 class InstructionSet {
 	/*
 ! Logical NOT: Pop a value. If the value is zero, push 1; otherwise, push zero.
-` (backtick) Greater than: Pop a and b, then push 1 if b>a, otherwise push zero.
 " Start string mode: push each character's ASCII value all the way up to the next ".
-\ Swap two values on top of the stack. If there is only one value, pretend there is an extra 0 on bottom of the stack.
-# Trampoline: Skip next cell.
 p A "put" call (a way to store a value for later use). Pop y, x and v, then change the character at the position (x,y) in the program to the character with ASCII value v.
 g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII value of the character at that position in the program.
 	 * */
@@ -473,7 +502,9 @@ g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII
 		$this->instructionMap['@'] = new EndInstruction();
 		$this->instructionMap[':'] = new DuplicateInstruction();
 		$this->instructionMap['?'] = new ChangeToRandomDirection();
-
+		$this->instructionMap['\\'] = new SwapInstruction();
+		$this->instructionMap['#'] = new TrampolineInstruction();
+		$this->instructionMap['`'] = new GreaterThanInstruction();
 	}
 
 	public function get(string $instructionCode):Instruction {
