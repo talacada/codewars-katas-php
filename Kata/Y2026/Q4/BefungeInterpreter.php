@@ -66,6 +66,8 @@ class State
 	private string $printed = "";
 	private InstructionSet $instructionSet;
 	private Direction $direction;
+	private bool $stringModeOn = false;
+	private string $stringModeStack = "";
 
 	public function __construct(string $str)
 	{
@@ -82,7 +84,13 @@ class State
 		while (!$readEnd) {
 			$stringInstruction = $this->matrix->get($this->position);
 			$instruction = $this->instructionSet->get($stringInstruction);
-			$instruction->execute($this);
+
+			if (!$this->stringModeOn || ($instruction instanceof ToggleStringMode && $this->stringModeOn)) {
+				$instruction->execute($this);
+			}else {
+				$this->stringModeStack .= ord($stringInstruction);
+			}
+
 			$this->move($this->direction);
 
 			if ($instruction instanceof EndInstruction) {
@@ -91,6 +99,26 @@ class State
 		}
 
 		$s = '';
+	}
+
+	public function getStringModeStack(): string
+	{
+		return $this->stringModeStack;
+	}
+
+	public function setStringModeStack(string $stringModeStack): void
+	{
+		$this->stringModeStack = $stringModeStack;
+	}
+
+	public function isStringModeOn(): bool
+	{
+		return $this->stringModeOn;
+	}
+
+	public function setStringModeOn(bool $stringModeOn): void
+	{
+		$this->stringModeOn = $stringModeOn;
 	}
 
 	public function getPosition(): Position
@@ -159,7 +187,7 @@ class State
 		$this->position->setRow($this->position->getRow() + $direction->getVertical());
 	}
 
-	public function addToStack(int $value)
+	public function addToStack(mixed $value)
 	{
 		$this->stack[] = $value;
 	}
@@ -468,6 +496,34 @@ class GreaterThanInstruction implements Instruction {
 		}
 	}
 }
+class NotInstruction implements Instruction {
+
+	public function execute(State $state): void
+	{
+		$a = $state->getStackLast();
+		$state->popFromStack();
+
+		if ($a === "0") {
+			$state->addToStack("1");
+		}else {
+			$state->addToStack("0");
+		}
+	}
+}
+
+class ToggleStringMode implements Instruction {
+
+	public function execute(State $state): void
+	{
+		if ($state->isStringModeOn() === false) {
+			$state->setStringModeOn(true);
+		}else {
+			$state->addToStack($state->getStringModeStack());
+			$state->setStringModeOn(false);
+			$state->setStringModeStack("");
+		}
+	}
+}
 
 interface Instruction {
 	public function execute(State $state): void;
@@ -475,7 +531,6 @@ interface Instruction {
 
 class InstructionSet {
 	/*
-! Logical NOT: Pop a value. If the value is zero, push 1; otherwise, push zero.
 " Start string mode: push each character's ASCII value all the way up to the next ".
 p A "put" call (a way to store a value for later use). Pop y, x and v, then change the character at the position (x,y) in the program to the character with ASCII value v.
 g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII value of the character at that position in the program.
@@ -505,6 +560,8 @@ g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII
 		$this->instructionMap['\\'] = new SwapInstruction();
 		$this->instructionMap['#'] = new TrampolineInstruction();
 		$this->instructionMap['`'] = new GreaterThanInstruction();
+		$this->instructionMap['!'] = new NotInstruction();
+		$this->instructionMap['"'] = new ToggleStringMode();
 	}
 
 	public function get(string $instructionCode):Instruction {

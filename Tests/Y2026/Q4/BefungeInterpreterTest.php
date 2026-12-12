@@ -49,6 +49,33 @@ class BefungeInterpreterTest extends TestCase
 		$this->assertSame("40320", interpret($code));
 	}
 
+	public function testStringModePushesAsciiCode() {
+		$this->assertSame("AB", interpret('"A","B",@'));
+	}
+
+	public function testStringModeDigitsAreCharacters() {
+		// "6" = 54, "5" = 53; the last pushed value is printed first
+		$this->assertSame("5354", interpret('"65"..@'));
+	}
+
+	public function testStringModeDoesNotExecuteInstructions() {
+		// ">", "v" and "^" are just pushed as 62, 118 and 94
+		$this->assertSame("9411862", interpret('">v^"...@'));
+	}
+
+	public function testStringModeEndInstructionIsOnlyPushed() {
+		// "@" is pushed as 64, the program must keep running and print it
+		$this->assertSame("64", interpret('"@".@'));
+	}
+
+	public function testStringModePushesSpaces() {
+		$this->assertSame("32", interpret('" ".@'));
+	}
+
+	public function testStringModeReversesOrderOnOutput() {
+		$this->assertSame("iH", interpret('"Hi",,@'));
+	}
+
 	public function testWrapLeftEdge() {
 		// "<" at the start sends the pointer left, so it wraps to the right edge
 		$this->assertSame("7", interpret('<  @.7'));
