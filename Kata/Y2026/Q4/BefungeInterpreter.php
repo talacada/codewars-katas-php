@@ -67,7 +67,7 @@ class State
 	private InstructionSet $instructionSet;
 	private Direction $direction;
 	private bool $stringModeOn = false;
-	private string $stringModeStack = "";
+	private array $stringModeStack = [];
 
 	public function __construct(string $str)
 	{
@@ -88,12 +88,12 @@ class State
 			if (!$this->stringModeOn || ($instruction instanceof ToggleStringMode && $this->stringModeOn)) {
 				$instruction->execute($this);
 			}else {
-				$this->stringModeStack .= ord($stringInstruction);
+				$this->stringModeStack[] = ord($stringInstruction);
 			}
 
 			$this->move($this->direction);
 
-			if ($instruction instanceof EndInstruction) {
+			if ($instruction instanceof EndInstruction && !$this->stringModeOn) {
 				$readEnd = true;
 			}
 		}
@@ -101,12 +101,12 @@ class State
 		$s = '';
 	}
 
-	public function getStringModeStack(): string
+	public function getStringModeStack(): array
 	{
 		return $this->stringModeStack;
 	}
 
-	public function setStringModeStack(string $stringModeStack): void
+	public function setStringModeStack(array $stringModeStack): void
 	{
 		$this->stringModeStack = $stringModeStack;
 	}
@@ -226,6 +226,22 @@ class State
 		}
 	}
 
+	public function getByCords(int $column, int $row): string
+	{
+		$position = new Position();
+		$position->setColumn($column);
+		$position->setRow($row);
+		return $this->matrix->get($position);
+	}
+
+	public function overwriteInstructionOnCords(int $column, string $row, string $chr)
+	{
+		$position = new Position();
+		$position->setColumn($column);
+		$position->setRow($row);
+		$this->matrix->set($position, $chr);
+	}
+
 }
 
 class Matrix {
@@ -250,6 +266,11 @@ class Matrix {
 	public function get(Position $position): string
 	{
 		return $this->matrix[$position->getRow()][$position->getColumn()] ?? "";
+	}
+
+	public function set(Position $position, string $chr): void
+	{
+		$this->matrix[$position->getRow()][$position->getColumn()] = $chr;
 	}
 }
 
@@ -368,7 +389,7 @@ class PrintASCIIInstruction implements Instruction {
 
 	public function execute(State $state): void
 	{
-		$state->addToPrinted(chr($state->getStackLast()));
+		$state->addToPrinted(chr((int)$state->getStackLast()));
 		$state->popFromStack();
 	}
 }
@@ -518,10 +539,35 @@ class ToggleStringMode implements Instruction {
 		if ($state->isStringModeOn() === false) {
 			$state->setStringModeOn(true);
 		}else {
-			$state->addToStack($state->getStringModeStack());
+			foreach ($state->getStringModeStack() as $string) {
+				$state->addToStack($string);
+			}
 			$state->setStringModeOn(false);
-			$state->setStringModeStack("");
+			$state->setStringModeStack([]);
 		}
+	}
+}
+class GetInstruction implements Instruction {
+
+	public function execute(State $state): void
+	{
+		[$x, $y] = $state->getStackLastTwo();
+		$state->popMultipleFromStack(2);
+
+		$instruction = $state->getByCords($y, $x);
+		$state->addToStack(ord($instruction));
+	}
+}
+class PutInstruction implements Instruction {
+
+	public function execute(State $state): void
+	{
+		$x = $state->getStackLast();
+		$y = $state->getStackWithOffsetFromEnd(1);
+		$v = $state->getStackWithOffsetFromEnd(2);
+		$state->popMultipleFromStack(3);
+
+		$state->overwriteInstructionOnCords($y, $x, chr($v));
 	}
 }
 
@@ -531,7 +577,6 @@ interface Instruction {
 
 class InstructionSet {
 	/*
-" Start string mode: push each character's ASCII value all the way up to the next ".
 p A "put" call (a way to store a value for later use). Pop y, x and v, then change the character at the position (x,y) in the program to the character with ASCII value v.
 g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII value of the character at that position in the program.
 	 * */
@@ -562,6 +607,8 @@ g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII
 		$this->instructionMap['`'] = new GreaterThanInstruction();
 		$this->instructionMap['!'] = new NotInstruction();
 		$this->instructionMap['"'] = new ToggleStringMode();
+		$this->instructionMap['g'] = new GetInstruction();
+		$this->instructionMap['p'] = new PutInstruction();
 	}
 
 	public function get(string $instructionCode):Instruction {

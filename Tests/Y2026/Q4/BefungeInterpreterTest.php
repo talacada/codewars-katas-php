@@ -111,4 +111,39 @@ class BefungeInterpreterTest extends TestCase
 
 		$this->assertSame("5", interpret($code));
 	}
+
+	public function testGetInstructionReadsCharacterAtCoordinates() {
+		// x = 2 (column), y = 1 (row) -> 'A'
+		$code = implode("\n", [
+			'21g,@',
+			'  A',
+		]);
+
+		$this->assertSame("A", interpret($code));
+	}
+
+	public function testGetInstructionPushesAsciiCode() {
+		// x = 2, y = 1 -> 'A' has ASCII code 65
+		$code = implode("\n", [
+			'21g.@',
+			'  A',
+		]);
+
+		$this->assertSame("65", interpret($code));
+	}
+
+	public function testPutAndGetStoreAndReadValue() {
+		// Store 'A' (65) at (0, 1) using p, then read it back with g
+		$code = implode("\n", [
+			'"A"01p01g,@',
+			' ',
+		]);
+
+		$this->assertSame("A", interpret($code));
+	}
+
+	public function testPutModifiesProgramCode() {
+		// Replace the space at (6, 0) with '5' (ASCII 53) before executing it
+		$this->assertSame("5", interpret('"5"60p .@'));
+	}
 }
