@@ -97,8 +97,6 @@ class State
 				$readEnd = true;
 			}
 		}
-
-		$s = '';
 	}
 
 	public function getStringModeStack(): array
@@ -183,8 +181,26 @@ class State
 
 	public function move(Direction $direction): void
 	{
-		$this->position->setColumn($this->position->getColumn() + $direction->getHorizontal());
-		$this->position->setRow($this->position->getRow() + $direction->getVertical());
+		$matrix = $this->getMatrix()->getArray();
+		if (isset($matrix[$this->position->getRow() + $direction->getVertical()])) {
+			$this->position->setRow($this->position->getRow() + $direction->getVertical());
+		}else {
+			if ($direction->getVertical() === -1) {
+				$this->position->setRow(count($matrix) - 1);
+			}else {
+				$this->position->setRow(0);
+			}
+		}
+
+		if (isset($matrix[$this->position->getRow()][$this->position->getColumn() + $direction->getHorizontal()])) {
+			$this->position->setColumn($this->position->getColumn() + $direction->getHorizontal());
+		}else {
+			if ($direction->getHorizontal() === -1) {
+				$this->position->setColumn(count($matrix[$this->position->getRow()]));
+			}else {
+				$this->position->setColumn(0);
+			}
+		}
 	}
 
 	public function addToStack(mixed $value)
@@ -196,22 +212,17 @@ class State
 		array_pop($this->stack);
 	}
 
-	public function getStackLast(): string
+	public function getStackLast(): int
 	{
-		return $this->stack[count($this->stack) - 1] ?? "0";
+		return $this->stack[count($this->stack) - 1] ?? 0;
 	}
 
-	public function getStackLastReal(): string|false
-	{
-		return end($this->stack);
-	}
-
-	public function getStackWithOffsetFromEnd(int $offset): string {
-		return $this->stack[count($this->stack) - 1 - $offset] ?? "0";
+	public function getStackWithOffsetFromEnd(int $offset): int {
+		return $this->stack[count($this->stack) - 1 - $offset] ?? 0;
 	}
 
 	public function getStackLastTwo(): array {
-		return [$this->getStackLast(), $this->getStackWithOffsetFromEnd(1)];
+		return [$this->getStackLast() ?? 0, $this->getStackWithOffsetFromEnd(1) ?? 0];
 	}
 
 	public function addToPrinted(string $adding): void
@@ -271,6 +282,11 @@ class Matrix {
 	public function set(Position $position, string $chr): void
 	{
 		$this->matrix[$position->getRow()][$position->getColumn()] = $chr;
+	}
+
+	public function getArray(): array
+	{
+		return $this->matrix;
 	}
 }
 
@@ -389,7 +405,7 @@ class PrintASCIIInstruction implements Instruction {
 
 	public function execute(State $state): void
 	{
-		$state->addToPrinted(chr((int)$state->getStackLast()));
+		$state->addToPrinted(chr($state->getStackLast()));
 		$state->popFromStack();
 	}
 }
@@ -406,7 +422,7 @@ class DiscardAndChangeDirectionVerticalInstruction implements Instruction {
 
 	public function execute(State $state): void
 	{
-		if ($state->getStackLast() === "0") {
+		if ($state->getStackLast() === 0) {
 			$state->setDirection(new Direction("v"));
 		}else {
 			$state->setDirection(new Direction("^"));
@@ -418,7 +434,7 @@ class DiscardAndChangeDirectionHorizontalInstruction implements Instruction {
 
 	public function execute(State $state): void
 	{
-		if ($state->getStackLast() === "0") {
+		if ($state->getStackLast() === 0) {
 			$state->setDirection(new Direction(">"));
 		}else {
 			$state->setDirection(new Direction("<"));
@@ -448,15 +464,15 @@ class MathInstruction implements Instruction {
 				$state->addToStack($a * $b);
 				break;
 			case OperatorEnum::Division:
-				if ($a === "0") {
-					$state->addToStack("0");
+				if ($a === 0) {
+					$state->addToStack(0);
 				}else {
 					$state->addToStack(floor($b / $a));
 				}
 				break;
 			case OperatorEnum::Modulo:
-				if ($a === "0") {
-					$state->addToStack("0");
+				if ($a === 0) {
+					$state->addToStack(0);
 				}else {
 					$state->addToStack($b % $a);
 				}
@@ -471,12 +487,8 @@ class EndInstruction implements Instruction {
 
 class DuplicateInstruction implements Instruction {
 	public function execute(State $state): void {
-		$last = $state->getStackLastReal();
-		if ($last === false) {
-			$state->addToStack("0");
-		}else {
-			$state->addToStack($last);
-		}
+		$last = $state->getStackLast();
+		$state->addToStack($last);
 	}
 }
 
@@ -491,8 +503,8 @@ class SwapInstruction implements Instruction {
 	{
 		[$a, $b] = $state->getStackLastTwo();
 		$state->popMultipleFromStack(2);
-		$state->addToStack($b);
 		$state->addToStack($a);
+		$state->addToStack($b);
 	}
 }
 
@@ -511,9 +523,9 @@ class GreaterThanInstruction implements Instruction {
 		$state->popMultipleFromStack(2);
 
 		if ($b > $a) {
-			$state->addToStack("1");
+			$state->addToStack(1);
 		}else {
-			$state->addToStack("0");
+			$state->addToStack(0);
 		}
 	}
 }
@@ -524,10 +536,10 @@ class NotInstruction implements Instruction {
 		$a = $state->getStackLast();
 		$state->popFromStack();
 
-		if ($a === "0") {
-			$state->addToStack("1");
+		if ($a === 0) {
+			$state->addToStack(1);
 		}else {
-			$state->addToStack("0");
+			$state->addToStack(0);
 		}
 	}
 }
@@ -576,11 +588,6 @@ interface Instruction {
 }
 
 class InstructionSet {
-	/*
-p A "put" call (a way to store a value for later use). Pop y, x and v, then change the character at the position (x,y) in the program to the character with ASCII value v.
-g A "get" call (a way to retrieve data in storage). Pop y and x, then push ASCII value of the character at that position in the program.
-	 * */
-
 	private array $instructionMap = [];
 
 	public function __construct() {
