@@ -50,8 +50,6 @@ https://www.codewars.com/kata/526c7b931666d07889000a3c
 
 namespace Kata\Y2026\Q4;
 
-use function PHPUnit\Framework\matches;
-
 function interpret(string $str): string
 {
 	$state = new State($str);
@@ -124,11 +122,6 @@ class State
 		return $this->position;
 	}
 
-	public function setPosition(Position $position): void
-	{
-		$this->position = $position;
-	}
-
 	public function getMatrix(): Matrix
 	{
 		return $this->matrix;
@@ -139,34 +132,9 @@ class State
 		$this->matrix = $matrix;
 	}
 
-	public function getStack(): array
-	{
-		return $this->stack;
-	}
-
-	public function setStack(array $stack): void
-	{
-		$this->stack = $stack;
-	}
-
 	public function getPrinted(): string
 	{
 		return $this->printed;
-	}
-
-	public function setPrinted(string $printed): void
-	{
-		$this->printed = $printed;
-	}
-
-	public function getInstructionSet(): InstructionSet
-	{
-		return $this->instructionSet;
-	}
-
-	public function setInstructionSet(InstructionSet $instructionSet): void
-	{
-		$this->instructionSet = $instructionSet;
 	}
 
 	public function getDirection(): Direction
@@ -182,13 +150,41 @@ class State
 	public function move(Direction $direction): void
 	{
 		$matrix = $this->getMatrix()->getArray();
-		if (isset($matrix[$this->position->getRow() + $direction->getVertical()])) {
+		if (isset($matrix[$this->position->getRow() + $direction->getVertical()][$this->position->getColumn()])) {
 			$this->position->setRow($this->position->getRow() + $direction->getVertical());
 		}else {
 			if ($direction->getVertical() === -1) {
-				$this->position->setRow(count($matrix) - 1);
+				if ($this->position->getRow() === 0) {
+					for($i = array_key_last($matrix); $i >= 0; $i--) {
+						if (isset($matrix[$i][$this->position->getColumn()])) {
+							$this->position->setRow($i);
+							break;
+						}
+					}
+				}else {
+					for($i = $direction->getVertical(); $i < 0; $i--) {
+						if (isset($matrix[$i][$this->position->getColumn()])) {
+							$this->position->setRow($i);
+							break;
+						}
+					}
+				}
 			}else {
-				$this->position->setRow(0);
+				if ($this->position->getRow() === array_key_last($matrix)) {
+					for($i = 0; $i < count($matrix) - 1; $i++) {
+						if (isset($matrix[$i][$this->position->getColumn()])) {
+							$this->position->setRow($i);
+							break;
+						}
+					}
+				}else {
+					for($i = $this->position->getRow() + 1; $i <= array_key_last($matrix); $i++) {
+						if (isset($matrix[$i][$this->position->getColumn()])) {
+							$this->position->setRow($i);
+							break;
+						}
+					}
+				}
 			}
 		}
 
@@ -347,19 +343,9 @@ class Direction {
 		return $this->vertical;
 	}
 
-	public function setVertical(int $vertical): void
-	{
-		$this->vertical = $vertical;
-	}
-
 	public function getHorizontal(): int
 	{
 		return $this->horizontal;
-	}
-
-	public function setHorizontal(int $horizontal): void
-	{
-		$this->horizontal = $horizontal;
 	}
 }
 
@@ -444,9 +430,9 @@ class DiscardAndChangeDirectionHorizontalInstruction implements Instruction {
 }
 
 class MathInstruction implements Instruction {
-	private OperatorEnum $operator;
+	private string $operator;
 
-	public function __construct(OperatorEnum $operator) {
+	public function __construct(string $operator) {
 		$this->operator = $operator;
 	}
 	public function execute(State $state): void
@@ -604,7 +590,7 @@ class InstructionSet {
 		$this->instructionMap['|'] = new DiscardAndChangeDirectionVerticalInstruction();
 		$this->instructionMap['_'] = new DiscardAndChangeDirectionHorizontalInstruction();
 		foreach (["+", "-", "*", "/", "%"] as $char) {
-			$this->instructionMap[$char] = new MathInstruction(OperatorEnum::from($char));
+			$this->instructionMap[$char] = new MathInstruction($char);
 		}
 		$this->instructionMap['@'] = new EndInstruction();
 		$this->instructionMap[':'] = new DuplicateInstruction();
@@ -623,11 +609,11 @@ class InstructionSet {
 	}
 }
 
-enum OperatorEnum: string {
-	case Plus = "+";
-	case Minus = "-";
-	case Times = "*";
-	case Division = "/";
-	case Modulo = "%";
+class OperatorEnum {
+	const Plus = "+";
+	const Minus = "-";
+	const Times = "*";
+	const Division = "/";
+	const Modulo = "%";
 
 }

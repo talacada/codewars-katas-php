@@ -146,4 +146,40 @@ class BefungeInterpreterTest extends TestCase
 		// Replace the space at (6, 0) with '5' (ASCII 53) before executing it
 		$this->assertSame("5", interpret('"5"60p .@'));
 	}
+
+	public function testMovingDownThroughShorterRowKeepsColumn() {
+		// "v" is at column 4, but the middle row has only 2 characters.
+		// The pointer must keep column 4 and come out on the third row.
+		$code = implode("\n", [
+			'>   v',
+			'  ',
+			'@.5 <',
+		]);
+
+		$this->assertSame("5", interpret($code));
+	}
+
+	public function testMovingDownThroughRowWithOneCharacterKeepsColumn() {
+		$code = implode("\n", [
+			'>   v',
+			' ',
+			'@.5 <',
+		]);
+
+		$this->assertSame("5", interpret($code));
+	}
+
+	public function testMovingDownThroughEmptyRowKeepsColumn() {
+		// An empty line in the middle of the program. Currently this never ends,
+		// so a time limit makes the test fail instead of hanging forever.
+		set_time_limit(2);
+
+		$code = implode("\n", [
+			'>   v',
+			'',
+			'@.5 <',
+		]);
+
+		$this->assertSame("5", interpret($code));
+	}
 }
