@@ -480,7 +480,8 @@ class DuplicateInstruction implements Instruction {
 
 class ChangeToRandomDirection implements Instruction {
 	public function execute(State $state): void {
-		$state->setDirection(new Direction(array_rand(["<", ">", "v", "^"])));
+		$directions = ["<", ">", "v", "^"];
+		$state->setDirection(new Direction($directions[rand(0, 3)]));
 	}
 }
 

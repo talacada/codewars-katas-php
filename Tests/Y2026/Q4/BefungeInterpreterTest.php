@@ -147,6 +147,30 @@ class BefungeInterpreterTest extends TestCase
 		$this->assertSame("5", interpret('"5"60p .@'));
 	}
 
+	public function testRandomDirectionGoesInAllFourDirections() {
+		// "?" is the very first cell. Every arm prints its own digit and ends:
+		// right -> 1, left (wraps to the end of the row) -> 2,
+		// down -> 3, up (wraps to the bottom of the column) -> 4
+		$code = implode("\n", [
+			'?1.@.2',
+			'3',
+			'.',
+			'@',
+			'@',
+			'.',
+			'4',
+		]);
+
+		$outputs = [];
+		for ($i = 0; $i < 200; $i++) {
+			$outputs[] = interpret($code);
+		}
+
+		$found = array_values(array_unique($outputs));
+		sort($found);
+		$this->assertSame(["1", "2", "3", "4"], $found);
+	}
+
 	public function testMovingDownThroughShorterRowKeepsColumn() {
 		// "v" is at column 4, but the middle row has only 2 characters.
 		// The pointer must keep column 4 and come out on the third row.
@@ -178,6 +202,34 @@ class BefungeInterpreterTest extends TestCase
 			'>   v',
 			'',
 			'@.5 <',
+		]);
+
+		$this->assertSame("5", interpret($code));
+	}
+
+	public function testMovingUpThroughShorterRowKeepsColumn() {
+		// The pointer goes down column 0, right along the last row, then up column 4.
+		// The middle row has only 2 characters, but the pointer must keep going up
+		// and then run left along the first row to "5".
+		// Currently this never ends, so a time limit makes the test fail instead of hanging.
+		set_time_limit(2);
+
+		$code = implode("\n", [
+			'v@.5<',
+			'  ',
+			'>   ^',
+		]);
+
+		$this->assertSame("5", interpret($code));
+	}
+
+	public function testMovingUpThroughEmptyRowKeepsColumn() {
+		set_time_limit(2);
+
+		$code = implode("\n", [
+			'v@.5<',
+			'',
+			'>   ^',
 		]);
 
 		$this->assertSame("5", interpret($code));
