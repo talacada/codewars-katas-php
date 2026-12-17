@@ -162,7 +162,7 @@ class State
 						}
 					}
 				}else {
-					for($i = $direction->getVertical(); $i < 0; $i--) {
+					for($i = $this->position->getRow() - 1; $i >= 0; $i--) {
 						if (isset($matrix[$i][$this->position->getColumn()])) {
 							$this->position->setRow($i);
 							break;
