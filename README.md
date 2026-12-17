@@ -41,6 +41,7 @@ Work on Kata every day.
 
 | #  | Kata                                      | Dificulty | Solution                                                    | Completed  |
 |----|-------------------------------------------|-----------|-------------------------------------------------------------|------------|
+| 62 | Befunge Interpreter                       | 4 kyu     | [Kata](Kata/Y2026/Q4/BefungeInterpreter.php)                | 17.12.2026 |
 | 61 | Simplifying multilinear polynomials       | 4 kyu     | [Kata](Kata/Y2026/Q4/SimplifyingMultilinearPolynomials.php) | 01.12.2026 |
 | 60 | Magnet particules in boxes                | 4 kyu     | [Kata](Kata/Y2026/Q4/MagnetParticulesInBoxes.php)           | 18.11.2026 |
 | 59 | Connect Four                              | 4 kyu     | [Kata](Kata/Y2026/Q4/ConnectFour.php)                       | 15.11.2026 |

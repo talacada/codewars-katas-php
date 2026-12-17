@@ -17,9 +17,7 @@ class Sq2SquaresTest extends TestCase
         $success = false;
         $sans = json_encode($ans);
         $sexp = json_encode($exp);
-        echo("Expected: $sexp  Got:  $sans\n");
         if ($ans == $exp) {
-            echo("Good\n");
             $success = true;
         } else {
             if ($ans == null) {
@@ -27,13 +25,10 @@ class Sq2SquaresTest extends TestCase
             } else {
                 $st = isSorted($ans);
                 $t = sumSquares($ans, $n);
-                echo("Sorted: $st Total: $t\n");
                 if (($st == false) || ($t == false)) {
-                    echo("Not increasinly sorted or bad sum of squares\n");
                     $success = false;
                 } else {
                     $success = true;
-                    echo("Good\n");
                 }
             }
         }
