@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
 Esoteric languages are pretty hard to program, but it's fairly interesting to write interpreters for them!
 
@@ -52,569 +54,597 @@ namespace Kata\Y2026\Q4;
 
 function interpret(string $str): string
 {
-	$state = new State($str);
-	$state->execute();
-	return $state->getPrinted();
+    $state = new State($str);
+    $state->execute();
+    return $state->getPrinted();
 }
 class State
 {
-	private Position $position;
-	private Matrix $matrix;
-	private array $stack = [];
-	private string $printed = "";
-	private InstructionSet $instructionSet;
-	private Direction $direction;
-	private bool $stringModeOn = false;
-	private array $stringModeStack = [];
+    private Position $position;
+    private Matrix $matrix;
+    private array $stack = [];
+    private string $printed = "";
+    private InstructionSet $instructionSet;
+    private Direction $direction;
+    private bool $stringModeOn = false;
+    private array $stringModeStack = [];
 
-	public function __construct(string $str)
-	{
-		$this->position = new Position();
-		$this->matrix = new Matrix($str);
-		$this->instructionSet = new InstructionSet();
-		$this->direction = new Direction(">");
-	}
+    public function __construct(string $str)
+    {
+        $this->position = new Position();
+        $this->matrix = new Matrix($str);
+        $this->instructionSet = new InstructionSet();
+        $this->direction = new Direction(">");
+    }
 
-	public function execute()
-	{
-		$readEnd = false;
+    public function execute(): void
+    {
+        $readEnd = false;
 
-		while (!$readEnd) {
-			$stringInstruction = $this->matrix->get($this->position);
-			$instruction = $this->instructionSet->get($stringInstruction);
+        while (!$readEnd) {
+            $stringInstruction = $this->matrix->get($this->position);
+            $instruction = $this->instructionSet->get($stringInstruction);
 
-			if (!$this->stringModeOn || ($instruction instanceof ToggleStringMode && $this->stringModeOn)) {
-				$instruction->execute($this);
-			}else {
-				$this->stringModeStack[] = ord($stringInstruction);
-			}
+            if (!$this->stringModeOn || ($instruction instanceof ToggleStringMode)) {
+                $instruction->execute($this);
+            } else {
+                $this->stringModeStack[] = ord($stringInstruction);
+            }
 
-			$this->move($this->direction);
+            $this->move($this->direction);
 
-			if ($instruction instanceof EndInstruction && !$this->stringModeOn) {
-				$readEnd = true;
-			}
-		}
-	}
+            if ($instruction instanceof EndInstruction && !$this->stringModeOn) {
+                $readEnd = true;
+            }
+        }
+    }
 
-	public function getStringModeStack(): array
-	{
-		return $this->stringModeStack;
-	}
+    public function getStringModeStack(): array
+    {
+        return $this->stringModeStack;
+    }
 
-	public function setStringModeStack(array $stringModeStack): void
-	{
-		$this->stringModeStack = $stringModeStack;
-	}
+    public function setStringModeStack(array $stringModeStack): void
+    {
+        $this->stringModeStack = $stringModeStack;
+    }
 
-	public function isStringModeOn(): bool
-	{
-		return $this->stringModeOn;
-	}
+    public function isStringModeOn(): bool
+    {
+        return $this->stringModeOn;
+    }
 
-	public function setStringModeOn(bool $stringModeOn): void
-	{
-		$this->stringModeOn = $stringModeOn;
-	}
+    public function setStringModeOn(bool $stringModeOn): void
+    {
+        $this->stringModeOn = $stringModeOn;
+    }
 
-	public function getPosition(): Position
-	{
-		return $this->position;
-	}
+    public function getPosition(): Position
+    {
+        return $this->position;
+    }
 
-	public function getMatrix(): Matrix
-	{
-		return $this->matrix;
-	}
+    public function getMatrix(): Matrix
+    {
+        return $this->matrix;
+    }
 
-	public function setMatrix(Matrix $matrix): void
-	{
-		$this->matrix = $matrix;
-	}
+    public function setMatrix(Matrix $matrix): void
+    {
+        $this->matrix = $matrix;
+    }
 
-	public function getPrinted(): string
-	{
-		return $this->printed;
-	}
+    public function getPrinted(): string
+    {
+        return $this->printed;
+    }
 
-	public function getDirection(): Direction
-	{
-		return $this->direction;
-	}
+    public function getDirection(): Direction
+    {
+        return $this->direction;
+    }
 
-	public function setDirection(Direction $direction): void
-	{
-		$this->direction = $direction;
-	}
+    public function setDirection(Direction $direction): void
+    {
+        $this->direction = $direction;
+    }
 
-	public function move(Direction $direction): void
-	{
-		$matrix = $this->getMatrix()->getArray();
-		if (isset($matrix[$this->position->getRow() + $direction->getVertical()][$this->position->getColumn()])) {
-			$this->position->setRow($this->position->getRow() + $direction->getVertical());
-		}else {
-			if ($direction->getVertical() === -1) {
-				if ($this->position->getRow() === 0) {
-					for($i = array_key_last($matrix); $i >= 0; $i--) {
-						if (isset($matrix[$i][$this->position->getColumn()])) {
-							$this->position->setRow($i);
-							break;
-						}
-					}
-				}else {
-					for($i = $this->position->getRow() - 1; $i >= 0; $i--) {
-						if (isset($matrix[$i][$this->position->getColumn()])) {
-							$this->position->setRow($i);
-							break;
-						}
-					}
-				}
-			}else {
-				if ($this->position->getRow() === array_key_last($matrix)) {
-					for($i = 0; $i < count($matrix) - 1; $i++) {
-						if (isset($matrix[$i][$this->position->getColumn()])) {
-							$this->position->setRow($i);
-							break;
-						}
-					}
-				}else {
-					for($i = $this->position->getRow() + 1; $i <= array_key_last($matrix); $i++) {
-						if (isset($matrix[$i][$this->position->getColumn()])) {
-							$this->position->setRow($i);
-							break;
-						}
-					}
-				}
-			}
-		}
+    public function move(Direction $direction): void
+    {
+        $matrix = $this->getMatrix()->getArray();
+        if (isset($matrix[$this->position->getRow() + $direction->getVertical()][$this->position->getColumn()])) {
+            $this->position->setRow($this->position->getRow() + $direction->getVertical());
+        } else {
+            if ($direction->getVertical() === -1) {
+                if ($this->position->getRow() === 0) {
+                    for ($i = array_key_last($matrix); $i >= 0; $i--) {
+                        if (isset($matrix[$i][$this->position->getColumn()])) {
+                            $this->position->setRow($i);
+                            break;
+                        }
+                    }
+                } else {
+                    for ($i = $this->position->getRow() - 1; $i >= 0; $i--) {
+                        if (isset($matrix[$i][$this->position->getColumn()])) {
+                            $this->position->setRow($i);
+                            break;
+                        }
+                    }
+                }
+            } else {
+                if ($this->position->getRow() === array_key_last($matrix)) {
+                    for ($i = 0; $i < count($matrix) - 1; $i++) {
+                        if (isset($matrix[$i][$this->position->getColumn()])) {
+                            $this->position->setRow($i);
+                            break;
+                        }
+                    }
+                } else {
+                    for ($i = $this->position->getRow() + 1; $i <= array_key_last($matrix); $i++) {
+                        if (isset($matrix[$i][$this->position->getColumn()])) {
+                            $this->position->setRow($i);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
 
-		if (isset($matrix[$this->position->getRow()][$this->position->getColumn() + $direction->getHorizontal()])) {
-			$this->position->setColumn($this->position->getColumn() + $direction->getHorizontal());
-		}else {
-			if ($direction->getHorizontal() === -1) {
-				$this->position->setColumn(count($matrix[$this->position->getRow()]));
-			}else {
-				$this->position->setColumn(0);
-			}
-		}
-	}
+        if (isset($matrix[$this->position->getRow()][$this->position->getColumn() + $direction->getHorizontal()])) {
+            $this->position->setColumn($this->position->getColumn() + $direction->getHorizontal());
+        } else {
+            if ($direction->getHorizontal() === -1) {
+                $this->position->setColumn(count($matrix[$this->position->getRow()]));
+            } else {
+                $this->position->setColumn(0);
+            }
+        }
+    }
 
-	public function addToStack(mixed $value)
-	{
-		$this->stack[] = $value;
-	}
+    public function addToStack(int $value): void
+    {
+        $this->stack[] = $value;
+    }
 
-	public function popFromStack() {
-		array_pop($this->stack);
-	}
+    public function popFromStack(): void
+    {
+        array_pop($this->stack);
+    }
 
-	public function getStackLast(): int
-	{
-		return $this->stack[count($this->stack) - 1] ?? 0;
-	}
+    public function getStackLast(): int
+    {
+        return $this->stack[count($this->stack) - 1] ?? 0;
+    }
 
-	public function getStackWithOffsetFromEnd(int $offset): int {
-		return $this->stack[count($this->stack) - 1 - $offset] ?? 0;
-	}
+    public function getStackWithOffsetFromEnd(int $offset): int
+    {
+        return $this->stack[count($this->stack) - 1 - $offset] ?? 0;
+    }
 
-	public function getStackLastTwo(): array {
-		return [$this->getStackLast() ?? 0, $this->getStackWithOffsetFromEnd(1) ?? 0];
-	}
+    public function getStackLastTwo(): array
+    {
+        return [$this->getStackLast(), $this->getStackWithOffsetFromEnd(1)];
+    }
 
-	public function addToPrinted(string $adding): void
-	{
-		$this->printed .= $adding;
-	}
+    public function addToPrinted(int|string $adding): void
+    {
+        $this->printed .= $adding;
+    }
 
-	public function popMultipleFromStack(int $wantToPop): void
-	{
-		for ($i = 0; $i < $wantToPop; $i++) {
-			$this->popFromStack();
-		}
-	}
+    public function popMultipleFromStack(int $wantToPop): void
+    {
+        for ($i = 0; $i < $wantToPop; $i++) {
+            $this->popFromStack();
+        }
+    }
 
-	public function getByCords(int $column, int $row): string
-	{
-		$position = new Position();
-		$position->setColumn($column);
-		$position->setRow($row);
-		return $this->matrix->get($position);
-	}
+    public function getByCords(int $column, int $row): string
+    {
+        $position = new Position();
+        $position->setColumn($column);
+        $position->setRow($row);
+        return $this->matrix->get($position);
+    }
 
-	public function overwriteInstructionOnCords(int $column, string $row, string $chr)
-	{
-		$position = new Position();
-		$position->setColumn($column);
-		$position->setRow($row);
-		$this->matrix->set($position, $chr);
-	}
+    public function overwriteInstructionOnCords(int $column, int $row, string $chr): void
+    {
+        $position = new Position();
+        $position->setColumn($column);
+        $position->setRow($row);
+        $this->matrix->set($position, $chr);
+    }
 
 }
 
-class Matrix {
-	private array $matrix;
+class Matrix
+{
+    private array $matrix;
 
-	public function __construct(string $matrix)
-	{
-		$this->deserialize($matrix);
-	}
+    public function __construct(string $matrix)
+    {
+        $this->deserialize($matrix);
+    }
 
-	private function deserialize(string $str) {
-		$rows = explode("\n", $str);
-		foreach ($rows as $index => $row) {
-			foreach (str_split($row) as $value) {
-				$this->matrix[$index][] = $value;
-			}
-		}
+    private function deserialize(string $str): void
+    {
+        $rows = explode("\n", $str);
+        foreach ($rows as $index => $row) {
+            foreach (str_split($row) as $value) {
+                $this->matrix[$index][] = $value;
+            }
+        }
 
-		$s = 1;
-	}
+        $s = 1;
+    }
 
-	public function get(Position $position): string
-	{
-		return $this->matrix[$position->getRow()][$position->getColumn()] ?? "";
-	}
+    public function get(Position $position): string
+    {
+        return $this->matrix[$position->getRow()][$position->getColumn()] ?? "";
+    }
 
-	public function set(Position $position, string $chr): void
-	{
-		$this->matrix[$position->getRow()][$position->getColumn()] = $chr;
-	}
+    public function set(Position $position, string $chr): void
+    {
+        $this->matrix[$position->getRow()][$position->getColumn()] = $chr;
+    }
 
-	public function getArray(): array
-	{
-		return $this->matrix;
-	}
+    public function getArray(): array
+    {
+        return $this->matrix;
+    }
 }
 
 class Position
 {
-	private int $row = 0;
-	private int $column = 0;
+    private int $row = 0;
+    private int $column = 0;
 
-	public function getRow(): int
-	{
-		return $this->row;
-	}
+    public function getRow(): int
+    {
+        return $this->row;
+    }
 
-	public function setRow(int $row): void
-	{
-		$this->row = $row;
-	}
+    public function setRow(int $row): void
+    {
+        $this->row = $row;
+    }
 
-	public function getColumn(): int
-	{
-		return $this->column;
-	}
+    public function getColumn(): int
+    {
+        return $this->column;
+    }
 
-	public function setColumn(int $column): void
-	{
-		$this->column = $column;
-	}
+    public function setColumn(int $column): void
+    {
+        $this->column = $column;
+    }
 
 }
 
-class Direction {
-	private int $vertical = 0;
-	private int $horizontal = 1;
+class Direction
+{
+    private int $vertical = 0;
+    private int $horizontal = 1;
 
-	public function __construct(string $direction) {
-		switch ($direction) {
-			case "<":
-				$this->vertical = 0;
-				$this->horizontal = -1;
-				break;
-			case ">":
-				$this->vertical = 0;
-				$this->horizontal = 1;
-				break;
-			case "v":
-				$this->vertical = 1;
-				$this->horizontal = 0;
-				break;
-			case "^":
-				$this->vertical = -1;
-				$this->horizontal = 0;
-				break;
-		}
-	}
+    public function __construct(string $direction)
+    {
+        switch ($direction) {
+            case "<":
+                $this->vertical = 0;
+                $this->horizontal = -1;
+                break;
+            case ">":
+                $this->vertical = 0;
+                $this->horizontal = 1;
+                break;
+            case "v":
+                $this->vertical = 1;
+                $this->horizontal = 0;
+                break;
+            case "^":
+                $this->vertical = -1;
+                $this->horizontal = 0;
+                break;
+        }
+    }
 
-	public function getVertical(): int
-	{
-		return $this->vertical;
-	}
+    public function getVertical(): int
+    {
+        return $this->vertical;
+    }
 
-	public function getHorizontal(): int
-	{
-		return $this->horizontal;
-	}
+    public function getHorizontal(): int
+    {
+        return $this->horizontal;
+    }
 }
 
-class NumberInstruction implements Instruction {
-	public int $value;
-	public function __construct(string $value)
-	{
-		$this->value = intval($value);
-	}
+class NumberInstruction implements Instruction
+{
+    public int $value;
+    public function __construct(int $value)
+    {
+        $this->value = intval($value);
+    }
 
-	public function execute(State $state): void
-	{
-		$state->addToStack($this->value);
-	}
+    public function execute(State $state): void
+    {
+        $state->addToStack($this->value);
+    }
 }
 
-class MoveInstruction implements Instruction {
-
-	public Direction $direction;
-	public function __construct(string $stingInstruction) {
-		$this->direction = new Direction($stingInstruction);
-	}
-	public function execute(State $state): void
-	{
-		$state->setDirection($this->direction);
-	}
+class MoveInstruction implements Instruction
+{
+    public Direction $direction;
+    public function __construct(string $stingInstruction)
+    {
+        $this->direction = new Direction($stingInstruction);
+    }
+    public function execute(State $state): void
+    {
+        $state->setDirection($this->direction);
+    }
 }
 
-class PrintInstruction implements Instruction {
-	public function execute(State $state): void
-	{
-		$state->addToPrinted($state->getStackLast());
-		$state->popFromStack();
-	}
+class PrintInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        $state->addToPrinted($state->getStackLast());
+        $state->popFromStack();
+    }
 }
 
-class SkipInstruction implements Instruction {
-
-	public function execute(State $state): void {}
+class SkipInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+    }
 }
 
-class PrintASCIIInstruction implements Instruction {
-
-	public function execute(State $state): void
-	{
-		$state->addToPrinted(chr($state->getStackLast()));
-		$state->popFromStack();
-	}
+class PrintASCIIInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        $state->addToPrinted(chr($state->getStackLast()));
+        $state->popFromStack();
+    }
 }
 
-class DiscardInstruction implements Instruction {
-
-	public function execute(State $state): void
-	{
-		$state->popFromStack();
-	}
+class DiscardInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        $state->popFromStack();
+    }
 }
 
-class DiscardAndChangeDirectionVerticalInstruction implements Instruction {
-
-	public function execute(State $state): void
-	{
-		if ($state->getStackLast() === 0) {
-			$state->setDirection(new Direction("v"));
-		}else {
-			$state->setDirection(new Direction("^"));
-		}
-		$state->popFromStack();
-	}
+class DiscardAndChangeDirectionVerticalInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        if ($state->getStackLast() === 0) {
+            $state->setDirection(new Direction("v"));
+        } else {
+            $state->setDirection(new Direction("^"));
+        }
+        $state->popFromStack();
+    }
 }
-class DiscardAndChangeDirectionHorizontalInstruction implements Instruction {
-
-	public function execute(State $state): void
-	{
-		if ($state->getStackLast() === 0) {
-			$state->setDirection(new Direction(">"));
-		}else {
-			$state->setDirection(new Direction("<"));
-		}
-		$state->popFromStack();
-	}
-}
-
-class MathInstruction implements Instruction {
-	private string $operator;
-
-	public function __construct(string $operator) {
-		$this->operator = $operator;
-	}
-	public function execute(State $state): void
-	{
-		[$a, $b] = $state->getStackLastTwo();
-		$state->popMultipleFromStack(2);
-		switch ($this->operator) {
-			case OperatorEnum::Plus:
-				$state->addToStack($a + $b);
-				break;
-			case OperatorEnum::Minus:
-				$state->addToStack($b - $a);
-				break;
-			case OperatorEnum::Times:
-				$state->addToStack($a * $b);
-				break;
-			case OperatorEnum::Division:
-				if ($a === 0) {
-					$state->addToStack(0);
-				}else {
-					$state->addToStack(floor($b / $a));
-				}
-				break;
-			case OperatorEnum::Modulo:
-				if ($a === 0) {
-					$state->addToStack(0);
-				}else {
-					$state->addToStack($b % $a);
-				}
-				break;
-		}
-	}
+class DiscardAndChangeDirectionHorizontalInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        if ($state->getStackLast() === 0) {
+            $state->setDirection(new Direction(">"));
+        } else {
+            $state->setDirection(new Direction("<"));
+        }
+        $state->popFromStack();
+    }
 }
 
-class EndInstruction implements Instruction {
-	public function execute(State $state): void {}
+class MathInstruction implements Instruction
+{
+    private string $operator;
+
+    public function __construct(string $operator)
+    {
+        $this->operator = $operator;
+    }
+    public function execute(State $state): void
+    {
+        [$a, $b] = $state->getStackLastTwo();
+        $state->popMultipleFromStack(2);
+        switch ($this->operator) {
+            case OperatorEnum::Plus:
+                $state->addToStack($a + $b);
+                break;
+            case OperatorEnum::Minus:
+                $state->addToStack($b - $a);
+                break;
+            case OperatorEnum::Times:
+                $state->addToStack($a * $b);
+                break;
+            case OperatorEnum::Division:
+                if ($a === 0) {
+                    $state->addToStack(0);
+                } else {
+                    $state->addToStack(intval(floor($b / $a)));
+                }
+                break;
+            case OperatorEnum::Modulo:
+                if ($a === 0) {
+                    $state->addToStack(0);
+                } else {
+                    $state->addToStack($b % $a);
+                }
+                break;
+        }
+    }
 }
 
-class DuplicateInstruction implements Instruction {
-	public function execute(State $state): void {
-		$last = $state->getStackLast();
-		$state->addToStack($last);
-	}
+class EndInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+    }
 }
 
-class ChangeToRandomDirection implements Instruction {
-	public function execute(State $state): void {
-		$directions = ["<", ">", "v", "^"];
-		$state->setDirection(new Direction($directions[rand(0, 3)]));
-	}
+class DuplicateInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        $last = $state->getStackLast();
+        $state->addToStack($last);
+    }
 }
 
-class SwapInstruction implements Instruction {
-	public function execute(State $state): void
-	{
-		[$a, $b] = $state->getStackLastTwo();
-		$state->popMultipleFromStack(2);
-		$state->addToStack($a);
-		$state->addToStack($b);
-	}
+class ChangeToRandomDirection implements Instruction
+{
+    public function execute(State $state): void
+    {
+        $directions = ["<", ">", "v", "^"];
+        $state->setDirection(new Direction($directions[rand(0, 3)]));
+    }
 }
 
-class TrampolineInstruction implements Instruction {
-	public function execute(State $state): void
-	{
-		$state->move($state->getDirection());
-	}
+class SwapInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        [$a, $b] = $state->getStackLastTwo();
+        $state->popMultipleFromStack(2);
+        $state->addToStack($a);
+        $state->addToStack($b);
+    }
 }
 
-class GreaterThanInstruction implements Instruction {
-
-	public function execute(State $state): void
-	{
-		[$a, $b] = $state->getStackLastTwo();
-		$state->popMultipleFromStack(2);
-
-		if ($b > $a) {
-			$state->addToStack(1);
-		}else {
-			$state->addToStack(0);
-		}
-	}
-}
-class NotInstruction implements Instruction {
-
-	public function execute(State $state): void
-	{
-		$a = $state->getStackLast();
-		$state->popFromStack();
-
-		if ($a === 0) {
-			$state->addToStack(1);
-		}else {
-			$state->addToStack(0);
-		}
-	}
+class TrampolineInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        $state->move($state->getDirection());
+    }
 }
 
-class ToggleStringMode implements Instruction {
+class GreaterThanInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        [$a, $b] = $state->getStackLastTwo();
+        $state->popMultipleFromStack(2);
 
-	public function execute(State $state): void
-	{
-		if ($state->isStringModeOn() === false) {
-			$state->setStringModeOn(true);
-		}else {
-			foreach ($state->getStringModeStack() as $string) {
-				$state->addToStack($string);
-			}
-			$state->setStringModeOn(false);
-			$state->setStringModeStack([]);
-		}
-	}
+        if ($b > $a) {
+            $state->addToStack(1);
+        } else {
+            $state->addToStack(0);
+        }
+    }
 }
-class GetInstruction implements Instruction {
+class NotInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        $a = $state->getStackLast();
+        $state->popFromStack();
 
-	public function execute(State $state): void
-	{
-		[$x, $y] = $state->getStackLastTwo();
-		$state->popMultipleFromStack(2);
-
-		$instruction = $state->getByCords($y, $x);
-		$state->addToStack(ord($instruction));
-	}
-}
-class PutInstruction implements Instruction {
-
-	public function execute(State $state): void
-	{
-		$x = $state->getStackLast();
-		$y = $state->getStackWithOffsetFromEnd(1);
-		$v = $state->getStackWithOffsetFromEnd(2);
-		$state->popMultipleFromStack(3);
-
-		$state->overwriteInstructionOnCords($y, $x, chr($v));
-	}
+        if ($a === 0) {
+            $state->addToStack(1);
+        } else {
+            $state->addToStack(0);
+        }
+    }
 }
 
-interface Instruction {
-	public function execute(State $state): void;
+class ToggleStringMode implements Instruction
+{
+    public function execute(State $state): void
+    {
+        if ($state->isStringModeOn() === false) {
+            $state->setStringModeOn(true);
+        } else {
+            foreach ($state->getStringModeStack() as $string) {
+                $state->addToStack($string);
+            }
+            $state->setStringModeOn(false);
+            $state->setStringModeStack([]);
+        }
+    }
+}
+class GetInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        [$x, $y] = $state->getStackLastTwo();
+        $state->popMultipleFromStack(2);
+
+        $instruction = $state->getByCords($y, $x);
+        $state->addToStack(ord($instruction));
+    }
+}
+class PutInstruction implements Instruction
+{
+    public function execute(State $state): void
+    {
+        $x = $state->getStackLast();
+        $y = $state->getStackWithOffsetFromEnd(1);
+        $v = $state->getStackWithOffsetFromEnd(2);
+        $state->popMultipleFromStack(3);
+
+        $state->overwriteInstructionOnCords($y, $x, chr($v));
+    }
 }
 
-class InstructionSet {
-	private array $instructionMap = [];
-
-	public function __construct() {
-		for ($i = 0; $i < 10; $i++) {
-			$this->instructionMap[(string)$i] = new NumberInstruction($i);
-		}
-		foreach (["<", ">", "v", "^"] as $char) {
-			$this->instructionMap[$char] = new MoveInstruction($char);
-		}
-		$this->instructionMap['.'] = new PrintInstruction();
-		$this->instructionMap[' '] = new SkipInstruction();
-		$this->instructionMap[','] = new PrintASCIIInstruction();
-		$this->instructionMap['$'] = new DiscardInstruction();
-		$this->instructionMap['|'] = new DiscardAndChangeDirectionVerticalInstruction();
-		$this->instructionMap['_'] = new DiscardAndChangeDirectionHorizontalInstruction();
-		foreach (["+", "-", "*", "/", "%"] as $char) {
-			$this->instructionMap[$char] = new MathInstruction($char);
-		}
-		$this->instructionMap['@'] = new EndInstruction();
-		$this->instructionMap[':'] = new DuplicateInstruction();
-		$this->instructionMap['?'] = new ChangeToRandomDirection();
-		$this->instructionMap['\\'] = new SwapInstruction();
-		$this->instructionMap['#'] = new TrampolineInstruction();
-		$this->instructionMap['`'] = new GreaterThanInstruction();
-		$this->instructionMap['!'] = new NotInstruction();
-		$this->instructionMap['"'] = new ToggleStringMode();
-		$this->instructionMap['g'] = new GetInstruction();
-		$this->instructionMap['p'] = new PutInstruction();
-	}
-
-	public function get(string $instructionCode):Instruction {
-		return $this->instructionMap[$instructionCode] ?? $this->instructionMap[' '];
-	}
+interface Instruction
+{
+    public function execute(State $state): void;
 }
 
-class OperatorEnum {
-	const Plus = "+";
-	const Minus = "-";
-	const Times = "*";
-	const Division = "/";
-	const Modulo = "%";
+class InstructionSet
+{
+    private array $instructionMap = [];
+
+    public function __construct()
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->instructionMap[(string)$i] = new NumberInstruction($i);
+        }
+        foreach (["<", ">", "v", "^"] as $char) {
+            $this->instructionMap[$char] = new MoveInstruction($char);
+        }
+        $this->instructionMap['.'] = new PrintInstruction();
+        $this->instructionMap[' '] = new SkipInstruction();
+        $this->instructionMap[','] = new PrintASCIIInstruction();
+        $this->instructionMap['$'] = new DiscardInstruction();
+        $this->instructionMap['|'] = new DiscardAndChangeDirectionVerticalInstruction();
+        $this->instructionMap['_'] = new DiscardAndChangeDirectionHorizontalInstruction();
+        foreach (["+", "-", "*", "/", "%"] as $char) {
+            $this->instructionMap[$char] = new MathInstruction($char);
+        }
+        $this->instructionMap['@'] = new EndInstruction();
+        $this->instructionMap[':'] = new DuplicateInstruction();
+        $this->instructionMap['?'] = new ChangeToRandomDirection();
+        $this->instructionMap['\\'] = new SwapInstruction();
+        $this->instructionMap['#'] = new TrampolineInstruction();
+        $this->instructionMap['`'] = new GreaterThanInstruction();
+        $this->instructionMap['!'] = new NotInstruction();
+        $this->instructionMap['"'] = new ToggleStringMode();
+        $this->instructionMap['g'] = new GetInstruction();
+        $this->instructionMap['p'] = new PutInstruction();
+    }
+
+    public function get(string $instructionCode): Instruction
+    {
+        return $this->instructionMap[$instructionCode] ?? $this->instructionMap[' '];
+    }
+}
+
+class OperatorEnum
+{
+    public const Plus = "+";
+    public const Minus = "-";
+    public const Times = "*";
+    public const Division = "/";
+    public const Modulo = "%";
 
 }
