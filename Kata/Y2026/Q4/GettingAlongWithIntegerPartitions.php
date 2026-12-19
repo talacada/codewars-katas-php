@@ -59,6 +59,15 @@ function part($n): string
 	// your code
 }
 
+/*
+- Iteruju od n do 1
+- takze u 5 dostanu
+- 4 a potom si reknu ze co chybí do n takze 1 - mam [4, 1]
+- co z toho [4, 1] muzu dal rozlozit? 4
+- rozlozim na 3 a 1 co muzu dal rozlozit? 3 na 2 a 1 a takto rekurzí dále a dále
+- zaznamenávám jako $have[5] = true
+*/
+
 class GettingAlongWithIntegerPartitions
 {
 
