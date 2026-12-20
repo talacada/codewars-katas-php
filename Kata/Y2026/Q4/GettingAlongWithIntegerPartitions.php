@@ -56,7 +56,9 @@ namespace Kata\Y2026\Q4;
 
 function part($n): string
 {
-	// your code
+	$calculator = new GettingAlongWithIntegerPartitions($n);
+	$calculator->execute();
+	return $calculator->getStats();
 }
 
 /*
@@ -70,5 +72,25 @@ function part($n): string
 
 class GettingAlongWithIntegerPartitions
 {
+	private int $n;
 
+	public function __construct(int $n)
+	{
+		$this->n = $n;
+	}
+	public function execute(): void
+	{
+		for ($i = 0; $i < $this->n; $i++) {
+			$this->loopForSum([$this->n - $i, $i]);
+		}
+	}
+
+	public function getStats(): string
+	{
+	}
+
+	public function loopForSum(array $nowHave): void
+	{
+
+	}
 }
