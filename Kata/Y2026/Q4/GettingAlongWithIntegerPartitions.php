@@ -73,6 +73,7 @@ function part($n): string
 class GettingAlongWithIntegerPartitions
 {
 	private int $n;
+	private array $have = [];
 
 	public function __construct(int $n)
 	{
@@ -87,10 +88,23 @@ class GettingAlongWithIntegerPartitions
 
 	public function getStats(): string
 	{
+		$values = array_keys($this->have);
+		$range = $values[array_key_last($values)] - $values[0];
+		$average = number_format((float) array_sum($values) / count($this->have), 2, '.', '');
+		$median = number_format((float) $this->have[ceil(count($values) / 2)], 2, '.', '');
+		return "Range: " . $range . " Average: " . $average . " Median: " . $median;
 	}
 
 	public function loopForSum(array $nowHave): void
 	{
+		$this->have[array_sum($nowHave)] = true;
 
+		if ($nowHave[0] > 1) {
+			$nowHave[0]--;
+			$nowHave[] = 1;
+
+			sort($nowHave);
+			$this->loopForSum($nowHave);
+		}
 	}
 }
