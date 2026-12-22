@@ -81,7 +81,7 @@ class GettingAlongWithIntegerPartitions
 	}
 	public function execute(): void
 	{
-		for ($i = 0; $i < $this->n; $i++) {
+		for ($i = 0; $i < $this->n + 1; $i++) {
 			$this->loopForSum([$this->n - $i, $i]);
 		}
 	}
@@ -97,9 +97,10 @@ class GettingAlongWithIntegerPartitions
 
 	public function loopForSum(array $nowHave): void
 	{
-		$this->have[array_sum($nowHave)] = true;
+		$this->have[array_product($nowHave)] = true;
+		sort($nowHave);
 
-		if ($nowHave[0] > 1) {
+		if ($nowHave[array_key_first($nowHave)] > 1) {
 			$nowHave[0]--;
 			$nowHave[] = 1;
 
