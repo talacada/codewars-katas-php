@@ -81,8 +81,8 @@ class GettingAlongWithIntegerPartitions
 	}
 	public function execute(): void
 	{
-		for ($i = 0; $i < $this->n + 1; $i++) {
-			$this->loopForSum([$this->n - $i, $i]);
+		for ($i = 0; $i < $this->n; $i++) {
+			$this->loopForSum([$this->n - $i]);
 		}
 	}
 
