@@ -81,10 +81,8 @@ class GettingAlongWithIntegerPartitions
 	}
 	public function execute(): void
 	{
-		for ($i = 0; $i < $this->n; $i++) {
-			for ($x = 0; $x < $this->n; $x= $x + $i) {
-				$this->loopForSum([$this->n - $x]);
-			}
+		for ($i = 1; $i < $this->n; $i++) {
+			$this->loopForSum([$this->n - $i, $i]);
 		}
 	}
 
@@ -104,12 +102,17 @@ class GettingAlongWithIntegerPartitions
 		}
 		rsort($nowHave);
 
-		if ($nowHave[array_key_first($nowHave)] > 1) {
-			$nowHave[0]--;
-			$nowHave[] = 1;
-
-			rsort($nowHave);
-			$this->loopForSum($nowHave);
+		$first = $nowHave[array_key_first($nowHave)];
+		//TODO this loop is weird
+		if ($first > 2) {
+			for ($i = 1; $i < $first; $i++) {
+				if ($nowHave[array_key_first($nowHave)] <= $i) {
+					break;
+				}
+				$nowHave[array_key_first($nowHave)] = $nowHave[array_key_first($nowHave)] - $i;
+				$nowHave[] = $i;
+				$this->loopForSum($nowHave);
+			}
 		}
 	}
 }
