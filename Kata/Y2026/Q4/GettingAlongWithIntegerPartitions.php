@@ -72,17 +72,18 @@ function part($n): string
 
 class GettingAlongWithIntegerPartitions
 {
-	private int $n;
+	protected int $n;
 	private array $have = [];
 
 	public function __construct(int $n)
 	{
 		$this->n = $n;
 	}
+
 	public function execute(): void
 	{
 		for ($i = 1; $i < $this->n; $i++) {
-			$this->loopForSum([$this->n - $i, $i]);
+			$this->loopForSum([$this->n - $i]);
 		}
 	}
 
@@ -90,13 +91,17 @@ class GettingAlongWithIntegerPartitions
 	{
 		$values = array_keys($this->have);
 		$range = $values[array_key_last($values)] - $values[0];
-		$average = number_format((float) array_sum($values) / count($this->have), 2, '.', '');
-		$median = number_format((float) $this->have[ceil(count($values) / 2)], 2, '.', '');
+		$average = number_format((float)array_sum($values) / count($this->have), 2, '.', '');
+		$median = number_format((float)$this->have[ceil(count($values) / 2)], 2, '.', '');
 		return "Range: " . $range . " Average: " . $average . " Median: " . $median;
 	}
 
 	public function loopForSum(array $nowHave): void
 	{
+		$nowSum = array_sum($nowHave);
+		if ($nowSum != $this->n) {
+			$nowHave[] = $this->n - $nowSum;
+		}
 		if (!in_array(array_product($nowHave), $this->have)) {
 			$this->have[] = array_product($nowHave);
 		}
@@ -104,14 +109,16 @@ class GettingAlongWithIntegerPartitions
 
 		$first = $nowHave[array_key_first($nowHave)];
 		//TODO this loop is weird
-		if ($first > 2) {
+		if ($first >= 2) {
 			for ($i = 1; $i < $first; $i++) {
 				if ($nowHave[array_key_first($nowHave)] <= $i) {
 					break;
 				}
-				$nowHave[array_key_first($nowHave)] = $nowHave[array_key_first($nowHave)] - $i;
-				$nowHave[] = $i;
-				$this->loopForSum($nowHave);
+				$possible = $nowHave;
+				$possible[array_key_first($nowHave)] = $nowHave[array_key_first($nowHave)] - $i;
+				$possible[] = $i;
+
+				$this->loopForSum($possible);
 			}
 		}
 	}
