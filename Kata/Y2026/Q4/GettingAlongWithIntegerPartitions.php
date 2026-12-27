@@ -61,15 +61,6 @@ function part($n): string
 	return $calculator->getStats();
 }
 
-/*
-- Iteruju od n do 1
-- takze u 5 dostanu
-- 4 a potom si reknu ze co chybí do n takze 1 - mam [4, 1]
-- co z toho [4, 1] muzu dal rozlozit? 4
-- rozlozim na 3 a 1 co muzu dal rozlozit? 3 na 2 a 1 a takto rekurzí dále a dále
-- zaznamenávám jako $have[5] = true
-*/
-
 class GettingAlongWithIntegerPartitions
 {
 	protected int $n;
@@ -82,17 +73,19 @@ class GettingAlongWithIntegerPartitions
 
 	public function execute(): void
 	{
-		for ($i = 1; $i < $this->n; $i++) {
+		for ($i = 0; $i < $this->n; $i++) {
 			$this->loopForSum([$this->n - $i]);
 		}
 	}
 
 	public function getStats(): string
 	{
-		$values = array_keys($this->have);
+		$values = array_values($this->have);
+		sort($values);
 		$range = $values[array_key_last($values)] - $values[0];
 		$average = number_format((float)array_sum($values) / count($this->have), 2, '.', '');
-		$median = number_format((float)$this->have[ceil(count($values) / 2)], 2, '.', '');
+		//TODO kdyz ma pole sudy pocet prvku tak median je jejich aritmeticky prumer tedy [1, 2] je to jako 3 / 2.
+		$median = number_format((float)$values[floor(count($values) / 2)], 2, '.', '');
 		return "Range: " . $range . " Average: " . $average . " Median: " . $median;
 	}
 
@@ -102,14 +95,28 @@ class GettingAlongWithIntegerPartitions
 		if ($nowSum != $this->n) {
 			$nowHave[] = $this->n - $nowSum;
 		}
-		if (!in_array(array_product($nowHave), $this->have)) {
-			$this->have[] = array_product($nowHave);
+		$product = array_product($nowHave);
+		if (!in_array($product, $this->have)) {
+			$this->have[] = $product;
 		}
 		rsort($nowHave);
 
 		$first = $nowHave[array_key_first($nowHave)];
-		//TODO this loop is weird
 		if ($first >= 2) {
+			$i = 1;
+			while ($first >= $i) {
+				if ($nowHave[array_key_first($nowHave)] <= $i) {
+					break;
+				}
+				$possible = $nowHave;
+				$possible[array_key_first($nowHave)] = $nowHave[array_key_first($nowHave)] - $i;
+				$possible[] = $i;
+
+				$this->loopForSum($possible);
+				$i++;
+			}
+		}
+/*		if ($first >= 2) {
 			for ($i = 1; $i < $first; $i++) {
 				if ($nowHave[array_key_first($nowHave)] <= $i) {
 					break;
@@ -120,6 +127,6 @@ class GettingAlongWithIntegerPartitions
 
 				$this->loopForSum($possible);
 			}
-		}
+		}*/
 	}
 }
