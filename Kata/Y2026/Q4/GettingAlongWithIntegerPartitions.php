@@ -84,8 +84,12 @@ class GettingAlongWithIntegerPartitions
 		sort($values);
 		$range = $values[array_key_last($values)] - $values[0];
 		$average = number_format((float)array_sum($values) / count($this->have), 2, '.', '');
-		//TODO kdyz ma pole sudy pocet prvku tak median je jejich aritmeticky prumer tedy [1, 2] je to jako 3 / 2.
-		$median = number_format((float)$values[floor(count($values) / 2)], 2, '.', '');
+
+		if (count($values) % 2 === 0) {
+			$median = number_format((float)($values[floor(count($values) / 2)] + $values[floor(count($values) / 2) - 1]) / 2, 2);
+		}else {
+			$median = number_format((float)$values[floor(count($values) / 2)], 2);
+		}
 		return "Range: " . $range . " Average: " . $average . " Median: " . $median;
 	}
 
@@ -116,17 +120,5 @@ class GettingAlongWithIntegerPartitions
 				$i++;
 			}
 		}
-/*		if ($first >= 2) {
-			for ($i = 1; $i < $first; $i++) {
-				if ($nowHave[array_key_first($nowHave)] <= $i) {
-					break;
-				}
-				$possible = $nowHave;
-				$possible[array_key_first($nowHave)] = $nowHave[array_key_first($nowHave)] - $i;
-				$possible[] = $i;
-
-				$this->loopForSum($possible);
-			}
-		}*/
 	}
 }
