@@ -54,78 +54,90 @@ declare(strict_types=1);
 
 namespace Kata\Y2026\Q4;
 
-function part($n): string
+function part(int $n): string
 {
-	$calculator = new GettingAlongWithIntegerPartitions($n);
-	$calculator->execute();
-	return $calculator->getStats();
+    $calculator = new GettingAlongWithIntegerPartitions($n);
+    $calculator->execute();
+    return $calculator->getStats();
 }
 
 class GettingAlongWithIntegerPartitions
 {
-	private int $n;
-	private array $products = [];
-	private array $alreadyHad = [];
+    private int $n;
+    private array $products = [];
+    private array $alreadyHad = [];
 
-	public function __construct(int $n)
-	{
-		$this->n = $n;
-	}
+    public function __construct(int $n)
+    {
+        $this->n = $n;
+    }
 
-	public function execute(): void
-	{
-		for ($i = 0; $i < $this->n; $i++) {
-			$this->splitLargestPart([$this->n - $i]);
-		}
-	}
+    public function execute(): void
+    {
+        for ($i = 0; $i < $this->n; $i++) {
+            $this->splitLargestPart([$this->n - $i]);
+        }
+    }
 
-	public function getStats(): string
-	{
-		$values = array_values($this->products);
-		sort($values);
-		$range = $values[array_key_last($values)] - $values[0];
-		$average = number_format((float)array_sum($values) / count($this->products), 2, '.', '');
+    public function getStats(): string
+    {
+        $values = array_values($this->products);
+        sort($values);
+        assert(isset($values[array_key_last($values)]));
+        $range = $values[array_key_last($values)] - $values[0];
+        $average = number_format((float)array_sum($values) / count($this->products), 2, '.', '');
 
-		if (count($values) % 2 === 0) {
-			$median = number_format((float)($values[floor(count($values) / 2)] + $values[floor(count($values) / 2) - 1]) / 2, 2, ".", "");
-		}else {
-			$median = number_format((float)$values[floor(count($values) / 2)], 2, ".", "");
-		}
-		return "Range: " . $range . " Average: " . $average . " Median: " . $median;
-	}
+        if (count($values) % 2 === 0) {
+            $median = number_format(
+                (float)($values[(int)floor(count($values) / 2)] + $values[(int)floor(count($values) / 2) - 1]) / 2,
+                2,
+                ".",
+                ""
+            );
+        } else {
+            $median = number_format(
+                (float)$values[(int)floor(count($values) / 2)],
+                2,
+                ".",
+                ""
+            );
+        }
+        return "Range: " . $range . " Average: " . $average . " Median: " . $median;
+    }
 
-	public function splitLargestPart(array $nowHave): void
-	{
-		$nowSum = array_sum($nowHave);
-		if ($nowSum != $this->n) {
-			$nowHave[] = $this->n - $nowSum;
-		}
-		rsort($nowHave);
+    public function splitLargestPart(array $nowHave): void
+    {
+        $nowSum = array_sum($nowHave);
+        if ($nowSum != $this->n) {
+            $nowHave[] = $this->n - $nowSum;
+        }
+        rsort($nowHave);
 
-		$keyHash = implode(',', $nowHave);
-		if (isset($this->alreadyHad[$keyHash])) {
-			return;
-		}
+        $keyHash = implode(',', $nowHave);
+        if (isset($this->alreadyHad[$keyHash])) {
+            return;
+        }
 
-		$product = array_product($nowHave);
+        $product = (int)array_product($nowHave);
 
-		$this->products[$product] = $product;
-		$this->alreadyHad[$keyHash] = true;
+        $this->products[$product] = $product;
+        $this->alreadyHad[$keyHash] = true;
 
-		$first = $nowHave[0];
-		if ($first >= 2) {
-			$i = 1;
-			while ($first >= $i) {
-				if ($nowHave[array_key_first($nowHave)] <= $i) {
-					break;
-				}
-				$possible = $nowHave;
-				$possible[array_key_first($nowHave)] = $nowHave[array_key_first($nowHave)] - $i;
-				$possible[] = $i;
+        $first = $nowHave[0];
+        if ($first >= 2) {
+            $i = 1;
+            while ($first >= $i) {
+                assert(isset($nowHave[array_key_first($nowHave)]));
+                if ($nowHave[array_key_first($nowHave)] <= $i) {
+                    break;
+                }
+                $possible = $nowHave;
+                $possible[array_key_first($nowHave)] = $nowHave[array_key_first($nowHave)] - $i;
+                $possible[] = $i;
 
-				$this->splitLargestPart($possible);
-				$i++;
-			}
-		}
-	}
+                $this->splitLargestPart($possible);
+                $i++;
+            }
+        }
+    }
 }
