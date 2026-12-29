@@ -63,8 +63,9 @@ function part($n): string
 
 class GettingAlongWithIntegerPartitions
 {
-	protected int $n;
-	private array $have = [];
+	private int $n;
+	private array $products = [];
+	private array $alreadyHad = [];
 
 	public function __construct(int $n)
 	{
@@ -74,38 +75,44 @@ class GettingAlongWithIntegerPartitions
 	public function execute(): void
 	{
 		for ($i = 0; $i < $this->n; $i++) {
-			$this->loopForSum([$this->n - $i]);
+			$this->splitLargestPart([$this->n - $i]);
 		}
 	}
 
 	public function getStats(): string
 	{
-		$values = array_values($this->have);
+		$values = array_values($this->products);
 		sort($values);
 		$range = $values[array_key_last($values)] - $values[0];
-		$average = number_format((float)array_sum($values) / count($this->have), 2, '.', '');
+		$average = number_format((float)array_sum($values) / count($this->products), 2, '.', '');
 
 		if (count($values) % 2 === 0) {
-			$median = number_format((float)($values[floor(count($values) / 2)] + $values[floor(count($values) / 2) - 1]) / 2, 2);
+			$median = number_format((float)($values[floor(count($values) / 2)] + $values[floor(count($values) / 2) - 1]) / 2, 2, ".", "");
 		}else {
-			$median = number_format((float)$values[floor(count($values) / 2)], 2);
+			$median = number_format((float)$values[floor(count($values) / 2)], 2, ".", "");
 		}
 		return "Range: " . $range . " Average: " . $average . " Median: " . $median;
 	}
 
-	public function loopForSum(array $nowHave): void
+	public function splitLargestPart(array $nowHave): void
 	{
 		$nowSum = array_sum($nowHave);
 		if ($nowSum != $this->n) {
 			$nowHave[] = $this->n - $nowSum;
 		}
-		$product = array_product($nowHave);
-		if (!in_array($product, $this->have)) {
-			$this->have[] = $product;
-		}
 		rsort($nowHave);
 
-		$first = $nowHave[array_key_first($nowHave)];
+		$keyHash = implode(',', $nowHave);
+		if (isset($this->alreadyHad[$keyHash])) {
+			return;
+		}
+
+		$product = array_product($nowHave);
+
+		$this->products[$product] = $product;
+		$this->alreadyHad[$keyHash] = true;
+
+		$first = $nowHave[0];
 		if ($first >= 2) {
 			$i = 1;
 			while ($first >= $i) {
@@ -116,7 +123,7 @@ class GettingAlongWithIntegerPartitions
 				$possible[array_key_first($nowHave)] = $nowHave[array_key_first($nowHave)] - $i;
 				$possible[] = $i;
 
-				$this->loopForSum($possible);
+				$this->splitLargestPart($possible);
 				$i++;
 			}
 		}
